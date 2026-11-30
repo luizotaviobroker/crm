@@ -848,6 +848,7 @@ nav.side .foot .verb:hover{text-decoration-color:currentColor}
 @media (max-width:600px){#v-trabalho.qopen .mtitle{display:none}}
 .kanban:where(:not(#v-prosp *):not(#prospHome *)){overscroll-behavior-x:contain}.kcol:where(:not(#v-prosp *):not(#prospHome *)) .kbody{overscroll-behavior-x:auto;overscroll-behavior-y:none}.dpanel,.dright .feed{overscroll-behavior:contain}
 html,body{overscroll-behavior-y:none}
+.fdbox{display:grid;gap:8px;padding:10px;border:1px dashed var(--accent);border-radius:10px;margin-top:6px}.fdbox[hidden]{display:none}.fdbox input[type=date],.fdbox input[type=time]{width:auto}
 .act .top .hora{flex:0 0 auto;border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:800;font-size:15px;border-radius:8px;padding:2px 9px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .listq{margin:0 0 10px}.listq input{width:100%;font-size:16px;padding:12px 14px;border-radius:12px}
 .act .top .cpn{padding:2px 10px;min-height:28px;font-size:13px;flex:0 0 auto}
@@ -1386,7 +1387,8 @@ function actCard(c){
    <div class="row">${pill(colById('etapa'),c.etapa)}${c.emp&&c.emp.length?c.emp.map(e=>`<span class="tagx">${esc(e)}</span>`).join(''):''}${c.empresa?`<span class="hint">${esc(c.empresa)}</span>`:''}</div>
    ${(()=>{const o=c.cnpj&&window.PROSP_getObs?window.PROSP_getObs(c.cnpj):'';return o?`<div class="pobs"><b>Obs.:</b> <span class="pobst">${esc(o)}</span> <button type="button" class="lnk pobsed" data-pobsed="${esc(c.cnpj)}">Editar</button></div>`:''})()}
    ${telRows([c.cel].concat(c.cnpj&&window.PROSP_tels?window.PROSP_tels(c.cnpj):[]))}
-   <div class="row"><button class="btn sm primary" type="button" data-open="${c.id}">Ver ficha e histórico</button></div>
+   <div class="row"><button class="btn sm primary" type="button" data-open="${c.id}">Ver ficha e histórico</button>${proxTipo(c)==='visita'?'':`<button class="btn sm" type="button" data-fdone="${c.id}">✓ Follow-up feito</button>`}</div>
+   <div class="fdbox" data-fdbox="${c.id}" hidden><input type="text" data-fdtxt placeholder="Como foi? (opcional)" maxlength="500"><div class="row"><span class="hint">Próximo follow-up</span><input type="date" data-fdd value="${(()=>{const x=new Date();x.setDate(x.getDate()+7);return x.toLocaleDateString('sv')})()}"><input type="time" data-fdh value="07:00"></div><div class="row"><button class="btn sm primary" type="button" data-fdsave="${c.id}">Salvar</button><button class="btn sm ghost" type="button" data-fdsave="${c.id}" data-nonext>Salvar sem próximo</button></div></div>
 ${cicRow('c',c.id,c.cic||'')}${remBox('c',c.id,c.proximo,c.proxH,c.etapa==='Agendou')}</div>`;
 }
 // CIC na agenda: passar o atendimento para um CIC
@@ -1415,7 +1417,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDe
 function remBox(k,id,d,h,vis,open){const r=k==='r';if(!open)return `<details class="rem" data-lz="${esc(JSON.stringify([k,id,d||'',h||'',vis?1:0]))}"><summary>✎ ${r?'Mudar data ou virar visita':vis?'Remarcar, mudar para retorno ou cancelar':'Editar data ou tipo'}</summary></details>`;return `<details class="rem" open><summary>✎ ${r?'Mudar data ou virar visita':vis?'Remarcar, mudar para retorno ou cancelar':'Editar data ou tipo'}</summary><div class="remb" data-rk="${k}" data-rid="${esc(id)}">
   ${r?`<div class="nxt" role="radiogroup" aria-label="Tipo"><label><input type="radio" name="rt_${esc(id)}" value="retorno" checked> Retorno (ligar)</label><label><input type="radio" name="rt_${esc(id)}" value="visita"> Virou visita</label></div>`:(()=>{const cc=k==='c'?CLI[id]:null,tp=cc?proxTipo(cc):'visita';return `<div class="nxt" role="radiogroup" aria-label="Tipo">${[['visita','Visita'],['fup','Follow-up']].concat(k==='c'?[]:[['retorno','Retorno (ligar)']]).map(([v,l])=>`<label><input type="radio" name="rt_${esc(k+id)}" value="${v}"${v===tp?' checked':''}> ${l}</label>`).join('')}</div>`})()}
   <div class="row"><input type="date" data-rd value="${esc(d||'')}" aria-label="Nova data"><input type="time" data-rh value="07:00" aria-label="Horário"></div>
-  ${r?'':'<input type="text" data-rm placeholder="Motivo (opcional). Ex.: cliente pediu para remarcar" maxlength="300">'}
+  ${r?'<input type="text" data-robs placeholder="Observação nova (opcional). Ex.: pediu para ligar depois do almoço" maxlength="300">':'<input type="text" data-rm placeholder="Motivo (opcional). Ex.: cliente pediu para remarcar" maxlength="300">'}
   <div class="row"><button class="btn sm primary" type="button" data-remsave>Salvar nova data</button>${r?`<button class="btn sm ghost" type="button" data-remcancel>Tirar da agenda</button>`:vis?`<button class="btn sm ghost" type="button" data-remcancel>Cancelar visita</button>`:''}</div></div></details>`}
 function linkedLeads(c){if(!window.PROSP_events)return [];const t8=c.cel?String(c.cel).replace(/\D/g,'').slice(-8):'';return window.PROSP_events().filter(e=>e.tipo==='visita'&&((c.cnpj&&e.cnpj===c.cnpj)||(t8&&(e.tels||[]).some(t=>String(t).replace(/\D/g,'').slice(-8)===t8))))}
 const fdh=(d,h)=>d?d.split('-').reverse().slice(0,2).join('/')+(h?' '+h:''):'sem data';
@@ -1424,7 +1426,7 @@ document.addEventListener('click',e=>{const sv=e.target.closest('[data-remsave]'
   if(sv&&!d){toast('Escolha a nova data');return}
   if(cc&&k!=='r'&&cc.dataset.armed!=='1'){cc.dataset.armed='1';cc.textContent='Toque de novo para cancelar';return}
   {const pm=e.target.closest('.verpop');if(pm&&k!=='r')setTimeout(()=>pm.remove(),0)}
-  if(k==='r'){const tp=(bx.querySelector('input[type=radio]:checked')||{}).value;
+  if(k==='r'){const tp=(bx.querySelector('input[type=radio]:checked')||{}).value;{const ro=bx.querySelector('[data-robs]'),nv=ro&&ro.value.trim();if(nv&&window.PROSP_editObs){const old=window.PROSP_getObs?window.PROSP_getObs(id):'';const dd=new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});window.PROSP_editObs(id,(dd+': '+nv+(old?' · '+old:'')).slice(0,500))}}
     if(sv&&tp==='visita'){if(!h){toast('Coloque o horário da visita');return}if(window.PROSP_setVisit)window.PROSP_setVisit(id,d,h);if(window.PROSP_setRetorno)window.PROSP_setRetorno(id,'');if(window.PROSP_toCrm)window.PROSP_toCrm(id)}
     else if(window.PROSP_setRetorno)window.PROSP_setRetorno(id,d,h);const pm=e.target.closest('.verpop');if(pm)pm.remove();renderAll();return}
   let c=k==='c'?CLI[id]:null,ev=null;
@@ -1525,8 +1527,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.46';
+const APP_VER='4.47';
 const VERSOES=[
+ ['4.47','30/11/2026','Agenda: ✓ Follow-up feito (com próximo follow-up) e contagem nas Métricas; observação nova ao mudar data do retorno'],
  ['4.46','30/11/2026','Agenda: botões Visitas, Follow-up e Retornos'],
  ['4.45','30/11/2026','Horário 07:00 já vem marcado ao escolher data; Agenda: horário em destaque e sem o texto Último'],
  ['4.44','27/11/2026','Agenda: campo de pesquisa por nome, empresa ou telefone'],
@@ -1941,13 +1944,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pobsed],[d
 // grupos do dia começam fechados; ficam abertos só enquanto você mexe naquele dia
 let DGO={},DGO_DAY=null;
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.dgrp'))return;const was=DGO[d.dataset.dg];DGO[d.dataset.dg]=d.open?1:0;if(d.open&&!was&&!d.querySelector('.dgl').childElementCount)renderAgenda()},true);
-$('aBody').addEventListener('click',e=>{if(e.target.closest('[data-open]'))return;const b=e.target.closest('[data-day]');if(!b)return;selDay=b.dataset.day;renderAgenda();$('aDayBox').scrollIntoView({behavior:'smooth',block:'start'})});
+$('aBody').addEventListener('click',e=>{
+  if(e.target.closest('[data-open]'))return;const b=e.target.closest('[data-day]');if(!b)return;selDay=b.dataset.day;renderAgenda();$('aDayBox').scrollIntoView({behavior:'smooth',block:'start'})});
 document.querySelectorAll('[data-av]').forEach(b=>b.addEventListener('click',()=>{aView=b.dataset.av;try{localStorage.setItem('crm_av',aView)}catch(e){}renderAgenda()}));
 const shiftA=n=>{if(aView==='semana'){const d=new Date(selDay+'T12:00');d.setDate(d.getDate()+7*n);selDay=d.toLocaleDateString('sv');calMonth=new Date(d.getFullYear(),d.getMonth(),1)}else{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+n,1)}renderAgenda()};
 $('cPrev').addEventListener('click',()=>shiftA(-1));$('cNext').addEventListener('click',()=>shiftA(1));
 $('cToday').addEventListener('click',()=>{selDay=today();calMonth=new Date();renderAgenda()});
 {let aqT;$('aQ').addEventListener('input',()=>{clearTimeout(aqT);aqT=setTimeout(renderAgenda,250)})}
 $('dayHoje').addEventListener('click',()=>{selDay=today();calMonth=new Date();renderAgenda()});
+document.addEventListener('click',e=>{
+  const fd=e.target.closest('[data-fdone]');if(fd){const bx=document.querySelector(`[data-fdbox="${CSS.escape(fd.dataset.fdone)}"]`);if(bx){bx.hidden=!bx.hidden;if(!bx.hidden){const i=bx.querySelector('[data-fdtxt]');i&&i.focus()}}return}
+  const fs=e.target.closest('[data-fdsave]');if(fs){const c=CLI[fs.dataset.fdsave];if(!c)return;const bx=fs.closest('[data-fdbox]');const tx=(bx.querySelector('[data-fdtxt]').value||'').trim();const nn=fs.hasAttribute('data-nonext');const d=nn?'':bx.querySelector('[data-fdd]').value,h=nn?'':bx.querySelector('[data-fdh]').value;
+    c.updates=[{t:new Date().toISOString(),tipo:'ligacao',txt:('Follow-up feito'+(tx?': '+tx:'')).slice(0,3000)}].concat(c.updates||[]);
+    c.proximo=d||'';c.proxH=d?(h||'07:00'):'';if(d)c.proxTipo='fup';else delete c.proxTipo;save(c);renderAll();toast('✓ Follow-up registrado'+(d?' · próximo em '+d.split('-').reverse().slice(0,2).join('/'):''));return}
+});
 // ao abrir a Agenda, sempre começa no dia de hoje
 document.addEventListener('click',e=>{if(e.target.closest('[data-go="agenda"]')){selDay=null;calMonth=new Date()}},true);
 $('aAll').addEventListener('change',renderAgenda);
@@ -1971,7 +1981,7 @@ function renderMetricas(){
   document.querySelectorAll('[data-per]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.per===perNow));
   const all=Object.values(CLI);const dk=iso=>new Date(iso).toLocaleDateString('sv');const inR=iso=>{if(!iso)return false;const k=iso.length===10?iso:dk(iso);return k>=a&&k<=b};
   const ups=[];all.forEach(c=>(c.updates||[]).forEach(u=>{if(inR(u.t))ups.push({c,u})}));
-  const ligCRM=ups.filter(x=>x.u.tipo==='ligacao').length, at=ups.filter(x=>x.u.tipo==='atendimento').length;
+  const ligCRM=ups.filter(x=>x.u.tipo==='ligacao').length, at=ups.filter(x=>x.u.tipo==='atendimento').length, fupF=ups.filter(x=>/^(Follow-up feito|Retorno feito)/.test(x.u.txt||'')).length;
   const pc=PCALLS.filter(x=>inR(x.t));const lig=ligCRM+pc.length;
   const dias=Math.max(1,Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5)+1);
   let uteis=0;for(let i=0;i<dias;i++){const d=new Date(a+'T12:00');d.setDate(d.getDate()+i);if(d.getDay()%6!==0&&d.toLocaleDateString('sv')<=today())uteis++}
@@ -1982,7 +1992,7 @@ function renderMetricas(){
   const ST=window.PROSP_stats?window.PROSP_stats(a,b):null;
   const P=ST||{lig:pc.length,fal:pc.filter(x=>['atendeu','retornar','agendou','sem'].includes(x.s)).length,nao:pc.filter(x=>x.s==='nao').length,retornar:pc.filter(x=>x.s==='retornar').length,agendou:pc.filter(x=>x.s==='agendou').length,sem:pc.filter(x=>x.s==='sem').length,errado:pc.filter(x=>x.s==='errado').length,disp:0};
   const ligT=ligCRM+P.lig,pct=n=>P.lig?' · '+Math.round(n/P.lig*100)+'% das ligações':'',pd=n=>(n/Math.max(1,uteis)).toFixed(1)+' por dia útil';
-  $('mAct').innerHTML=[[ligT,'Ligações',`${pd(ligT)} · meta 100 por dia`],[P.fal,'Atenderam (faladas)',`${pct(P.fal).slice(3)||'—'} · meta 20 por dia`],[P.nao,'Não atenderam',pct(P.nao).slice(3)],[P.agendou,'Agendaram visita',pct(P.agendou).slice(3)],[P.retornar,'Pediram retorno',pct(P.retornar).slice(3)],[P.sem,'Sem interesse',pct(P.sem).slice(3)],[P.errado,'Número errado',pct(P.errado).slice(3)],[P.disp,'Disparos de WhatsApp',''],[at,'Atendimentos',pd(at)],[ligCRM,'Ligações na carteira','registradas nas fichas'],[novos.length,'Clientes novos','entraram no CRM']].map(([v,l,s2])=>`<div class="kpi"><b>${v}</b><span>${l}</span><small>${s2}</small></div>`).join('');
+  $('mAct').innerHTML=[[ligT,'Ligações',`${pd(ligT)} · meta 100 por dia`],[P.fal,'Atenderam (faladas)',`${pct(P.fal).slice(3)||'—'} · meta 20 por dia`],[P.nao,'Não atenderam',pct(P.nao).slice(3)],[P.agendou,'Agendaram visita',pct(P.agendou).slice(3)],[P.retornar,'Pediram retorno',pct(P.retornar).slice(3)],[P.sem,'Sem interesse',pct(P.sem).slice(3)],[P.errado,'Número errado',pct(P.errado).slice(3)],[P.disp,'Disparos de WhatsApp',''],[at,'Atendimentos',pd(at)],[fupF,'Follow-ups feitos','clientes do CRM marcados como feitos'],[ligCRM,'Ligações na carteira','registradas nas fichas'],[novos.length,'Clientes novos','entraram no CRM']].map(([v,l,s2])=>`<div class="kpi"><b>${v}</b><span>${l}</span><small>${s2}</small></div>`).join('');
   $('mFun').innerHTML=[[ag.length,'Agendaram'],[vi.length,'Visitaram'],[pr.length,'Propostas'],[ga.length,'Ganhos'],[im.length,'Impedidos']].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')+`<div class="kpi money"><b>${brl(vGa)}</b><span>Vendido no período</span>${ga.length&&!vGa?'<small>Preencha o Valor dos ganhos</small>':''}</div>`;
   // conversão
   const steps=[['Ligações',lig],['Atendimentos',at],['Agendaram',ag.length],['Visitaram',vi.length],['Propostas',pr.length],['Ganhos',ga.length]];
