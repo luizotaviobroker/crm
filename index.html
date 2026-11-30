@@ -848,6 +848,7 @@ nav.side .foot .verb:hover{text-decoration-color:currentColor}
 @media (max-width:600px){#v-trabalho.qopen .mtitle{display:none}}
 .kanban:where(:not(#v-prosp *):not(#prospHome *)){overscroll-behavior-x:contain}.kcol:where(:not(#v-prosp *):not(#prospHome *)) .kbody{overscroll-behavior-x:auto;overscroll-behavior-y:none}.dpanel,.dright .feed{overscroll-behavior:contain}
 html,body{overscroll-behavior-y:none}
+.act .top .hora{flex:0 0 auto;border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:800;font-size:15px;border-radius:8px;padding:2px 9px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .listq{margin:0 0 10px}.listq input{width:100%;font-size:16px;padding:12px 14px;border-radius:12px}
 .act .top .cpn{padding:2px 10px;min-height:28px;font-size:13px;flex:0 0 auto}
 :is(#v-prosp,#prospHome) .segs{overscroll-behavior-x:none}
@@ -1381,11 +1382,11 @@ let NXEDIT=false,NXDONE=null;
 function proxTipo(c){const t=c.proxTipo||(c.etapa==='Agendou'?'visita':'fup');return t==='retorno'?'fup':t}
 function actCard(c){
   const t=today();const late=c.proximo&&c.proximo<t;
-  return `<div class="act" data-id="${c.id}"><div class="top"><span class="nm" data-open="${c.id}">${esc(c.nome)}</span><button class="btn sm ghost cpn" type="button" data-cpn="${esc(c.nome||"")}" title="Copiar nome">Copiar</button>${c.proximo?`<span class="${late?'late':'hint'}">${late?'Atrasado · ':''}${{visita:'Visita',retorno:'Retorno',fup:'Follow-up'}[proxTipo(c)]} · ${fmtD(c.proximo)}${c.proxH?' '+c.proxH:''}</span>`:''}</div>
+  return `<div class="act" data-id="${c.id}"><div class="top">${c.proxH?`<span class="hora">${esc(c.proxH)}</span>`:''}<span class="nm" data-open="${c.id}">${esc(c.nome)}</span><button class="btn sm ghost cpn" type="button" data-cpn="${esc(c.nome||"")}" title="Copiar nome">Copiar</button>${c.proximo?`<span class="${late?'late':'hint'}">${late?'Atrasado · ':''}${{visita:'Visita',retorno:'Retorno',fup:'Follow-up'}[proxTipo(c)]} · ${fmtD(c.proximo)}</span>`:''}</div>
    <div class="row">${pill(colById('etapa'),c.etapa)}${c.emp&&c.emp.length?c.emp.map(e=>`<span class="tagx">${esc(e)}</span>`).join(''):''}${c.empresa?`<span class="hint">${esc(c.empresa)}</span>`:''}</div>
    ${(()=>{const o=c.cnpj&&window.PROSP_getObs?window.PROSP_getObs(c.cnpj):'';return o?`<div class="pobs"><b>Obs.:</b> <span class="pobst">${esc(o)}</span> <button type="button" class="lnk pobsed" data-pobsed="${esc(c.cnpj)}">Editar</button></div>`:''})()}
    ${telRows([c.cel].concat(c.cnpj&&window.PROSP_tels?window.PROSP_tels(c.cnpj):[]))}
-   <div class="row"><button class="btn sm primary" type="button" data-open="${c.id}">Ver ficha e histórico</button>${(c.updates||[])[0]?`<span class="hint">Último: ${esc((c.updates[0].txt||'').slice(0,60))}</span>`:''}</div>
+   <div class="row"><button class="btn sm primary" type="button" data-open="${c.id}">Ver ficha e histórico</button></div>
 ${cicRow('c',c.id,c.cic||'')}${remBox('c',c.id,c.proximo,c.proxH,c.etapa==='Agendou')}</div>`;
 }
 // CIC na agenda: passar o atendimento para um CIC
@@ -1413,7 +1414,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDe
 // quadro de remarcar / editar (agenda e início)
 function remBox(k,id,d,h,vis,open){const r=k==='r';if(!open)return `<details class="rem" data-lz="${esc(JSON.stringify([k,id,d||'',h||'',vis?1:0]))}"><summary>✎ ${r?'Mudar data ou virar visita':vis?'Remarcar, mudar para retorno ou cancelar':'Editar data ou tipo'}</summary></details>`;return `<details class="rem" open><summary>✎ ${r?'Mudar data ou virar visita':vis?'Remarcar, mudar para retorno ou cancelar':'Editar data ou tipo'}</summary><div class="remb" data-rk="${k}" data-rid="${esc(id)}">
   ${r?`<div class="nxt" role="radiogroup" aria-label="Tipo"><label><input type="radio" name="rt_${esc(id)}" value="retorno" checked> Retorno (ligar)</label><label><input type="radio" name="rt_${esc(id)}" value="visita"> Virou visita</label></div>`:(()=>{const cc=k==='c'?CLI[id]:null,tp=cc?proxTipo(cc):'visita';return `<div class="nxt" role="radiogroup" aria-label="Tipo">${[['visita','Visita'],['fup','Follow-up']].concat(k==='c'?[]:[['retorno','Retorno (ligar)']]).map(([v,l])=>`<label><input type="radio" name="rt_${esc(k+id)}" value="${v}"${v===tp?' checked':''}> ${l}</label>`).join('')}</div>`})()}
-  <div class="row"><input type="date" data-rd value="${esc(d||'')}" aria-label="Nova data"><input type="time" data-rh value="${esc(h||(r?'':''))}" aria-label="Horário"></div>
+  <div class="row"><input type="date" data-rd value="${esc(d||'')}" aria-label="Nova data"><input type="time" data-rh value="07:00" aria-label="Horário"></div>
   ${r?'':'<input type="text" data-rm placeholder="Motivo (opcional). Ex.: cliente pediu para remarcar" maxlength="300">'}
   <div class="row"><button class="btn sm primary" type="button" data-remsave>Salvar nova data</button>${r?`<button class="btn sm ghost" type="button" data-remcancel>Tirar da agenda</button>`:vis?`<button class="btn sm ghost" type="button" data-remcancel>Cancelar visita</button>`:''}</div></div></details>`}
 function linkedLeads(c){if(!window.PROSP_events)return [];const t8=c.cel?String(c.cel).replace(/\D/g,'').slice(-8):'';return window.PROSP_events().filter(e=>e.tipo==='visita'&&((c.cnpj&&e.cnpj===c.cnpj)||(t8&&(e.tels||[]).some(t=>String(t).replace(/\D/g,'').slice(-8)===t8))))}
@@ -1524,8 +1525,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.44';
+const APP_VER='4.45';
 const VERSOES=[
+ ['4.45','30/11/2026','Horário 07:00 já vem marcado ao escolher data; Agenda: horário em destaque e sem o texto Último'],
  ['4.44','27/11/2026','Agenda: campo de pesquisa por nome, empresa ou telefone'],
  ['4.43','26/11/2026','Busca: campo “Pesquisar na lista” no topo, que procura só na lista ou segmento escolhido'],
  ['4.42','26/11/2026','Busca por nome funciona em Minhas listas (nome, empresa, sócio e telefone)'],
@@ -1793,7 +1795,7 @@ function openDrawer(id,tab){if(id!==window.__lastDr){NXEDIT=false;NXDONE=null;wi
      ${c.proximo&&!NXEDIT?`<div class="nxcur"><div><b>${{visita:'Visita',retorno:'Retorno',fup:'Follow-up'}[proxTipo(c)]}</b> · ${new Date(c.proximo+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}${c.proxH?' · '+c.proxH:''}${c.proximo<today()?' <span class="late">atrasada</span>':''}</div>
        <div class="row"><button class="btn primary sm" type="button" id="nxDone">✓ Concluída</button><button class="btn sm" type="button" id="nxEdit">Mudar data</button></div></div>`:`
      <div class="nxt" role="radiogroup" aria-label="Tipo da próxima atividade">${NXT.map(([v,l])=>`<label><input type="radio" name="nxTipo" value="${v}" ${proxTipo(c)===v?'checked':''}> ${l}</label>`).join('')}</div>
-     <div class="row"><input type="date" id="nxDate" value="${esc(c.proximo||'')}" style="width:auto" aria-label="Data da próxima atividade"><input type="time" id="nxH" value="${esc(c.proxH||'')}" style="width:auto" aria-label="Horário"></div>
+     <div class="row"><input type="date" id="nxDate" value="${esc(c.proximo||'')}" style="width:auto" aria-label="Data da próxima atividade"><input type="time" id="nxH" value="07:00" style="width:auto" aria-label="Horário"></div>
      <div class="row"><button class="btn primary" type="button" id="nxSave">Agendar</button>${c.proximo?'<button class="btn ghost sm" type="button" id="nxCancel">Cancelar</button><button class="btn ghost sm" type="button" id="nxClear">Sem próxima atividade</button>':''}</div>`}
    </div>
    <div class="box"><div class="bh"><h2>Dados do cliente</h2></div>
@@ -1820,7 +1822,7 @@ function fieldEditor(c,cd){
   if(cd.type==='tags'){const cur=v||[];return `<div class="row">${cur.map(x=>`<span class="chip">${esc(x)}<button type="button" data-untag="${cd.id}|${esc(x)}" aria-label="Remover">×</button></span>`).join('')}<select data-addtag="${cd.id}" style="width:auto;min-width:160px"><option value="">+ Adicionar…</option>${(cd.options||[]).filter(o=>!cur.includes(o.v)).map(o=>`<option>${esc(o.v)}</option>`).join('')}</select></div>`}
   if(cd.type==='textolongo')return `<textarea data-fe="${cd.id}">${esc(v||'')}</textarea>`;
   if(cd.type==='atendcount')return `<b>${nAtend(c)}</b> <span class="hint">registrados abaixo</span>`;
-  if(cd.id==='proximo')return `<div class="row" style="flex-wrap:nowrap"><input type="date" data-fe="proximo" value="${esc(v||'')}"><input type="time" data-proxh value="${esc(c.proxH||'')}" style="width:120px" aria-label="Horário"></div>`;
+  if(cd.id==='proximo')return `<div class="row" style="flex-wrap:nowrap"><input type="date" data-fe="proximo" value="${esc(v||'')}"><input type="time" data-proxh value="${esc(c.proxH||(v?'07:00':''))}" style="width:120px" aria-label="Horário"></div>`;
   const t=cd.type==='data'?'date':(cd.type==='numero'||cd.type==='moeda')?'number':cd.type==='telefone'?'tel':'text';
   return `<input type="${t}" data-fe="${cd.id}" value="${esc(v||'')}" ${cd.type==='moeda'?'placeholder="Ex.: 450000" inputmode="numeric"':''}>`;
 }
@@ -1834,7 +1836,7 @@ $('dpanel').addEventListener('focusout',e=>{if(!DR_LATER||!e.target.matches('inp
 $('dpanel').addEventListener('change',e=>{const c=CLI[curId];if(!c)return;
   if(e.target.id==='dName'){c.nome=e.target.value.trim()||c.nome;save(c);renderAll();return}
   if(e.target.matches('[data-proxh]')){c.proxH=e.target.value;save(c);renderAll();DR_LATER=true;return}
-  const f=e.target.closest('[data-fe]');if(f){const cd=colById(f.dataset.fe);let v=f.value;if(cd.type==='telefone')v=normTel(v);if(cd.type==='numero'||cd.type==='moeda')v=v===''?'':+v;setField(c,cd.id,v);if(cd.id==='proximo'){DR_LATER=true;renderAll();return}if(cd.id==='etapa'||cd.id==='cel')openDrawer(c.id);return}
+  const f=e.target.closest('[data-fe]');if(f){const cd=colById(f.dataset.fe);let v=f.value;if(cd.type==='telefone')v=normTel(v);if(cd.type==='numero'||cd.type==='moeda')v=v===''?'':+v;if(cd.id==='proximo'&&v&&!c.proxH)c.proxH='07:00';setField(c,cd.id,v);if(cd.id==='proximo'){DR_LATER=true;renderAll();return}if(cd.id==='etapa'||cd.id==='cel')openDrawer(c.id);return}
   const at=e.target.closest('[data-addtag]');if(at&&at.value){const id=at.dataset.addtag;setField(c,id,(getV(c,id)||[]).concat([at.value]));openDrawer(c.id);return}
   const t=e.target.closest('[data-fet]');if(t){const id=t.dataset.fet;const vals=[...$('dpanel').querySelectorAll(`[data-fet="${id}"]:checked`)].map(i=>i.value);setField(c,id,vals)}});
 $('dpanel').addEventListener('click',e=>{const c=CLI[curId];if(!c)return;
@@ -1862,7 +1864,7 @@ function agendaRows(){const inc=$('aAll').checked;return Object.values(CLI).filt
 function miniCard(c){const late=c.proximo<today()&&ETAPAS_ATIVAS.includes(c.etapa);return `<button type="button" class="mini" data-open="${c.id}" style="border-left-color:${optColor(colById('etapa'),c.etapa)}"><b>${c.proxH?`<span class="mh">${esc(c.proxH)}</span> `:''}${esc(c.nome)}</b><span>${c._p?'':({visita:'Visita',retorno:'Retorno',fup:'Follow-up'}[proxTipo(c)]+' · ')}${esc(c.etapa)}${c.emp&&c.emp[0]?' · '+esc(c.emp[0]):''}</span></button>`}
 let PEV={};
 function pCard(c){const e=c._p,late=e.d<today();
-  return `<div class="act pact"><div class="top">${(()=>{const cl=window.CRM_find?window.CRM_find(e.cnpj,e.tels):null;return cl?`<button type="button" class="nm nmb" data-open="${esc(cl.id)}">${esc(e.nome)}</button>`:`<button type="button" class="nm nmb" data-ptog>${esc(e.nome)}</button>`})()}<button class="btn sm ghost cpn" type="button" data-cpn="${esc(e.nome||"")}" title="Copiar nome">Copiar</button><span class="${late&&e.tipo==='retorno'?'late':'hint'}">${e.tipo==='visita'?'Visita'+(e.h?' · '+e.h:''):'Retorno'+(late?' atrasado':'')} · Prospecção</span></div>
+  return `<div class="act pact"><div class="top">${e.h?`<span class="hora">${esc(e.h)}</span>`:''}${(()=>{const cl=window.CRM_find?window.CRM_find(e.cnpj,e.tels):null;return cl?`<button type="button" class="nm nmb" data-open="${esc(cl.id)}">${esc(e.nome)}</button>`:`<button type="button" class="nm nmb" data-ptog>${esc(e.nome)}</button>`})()}<button class="btn sm ghost cpn" type="button" data-cpn="${esc(e.nome||"")}" title="Copiar nome">Copiar</button><span class="${late&&e.tipo==='retorno'?'late':'hint'}">${e.tipo==='visita'?'Visita':'Retorno'+(late?' atrasado':'')} · Prospecção</span></div>
    ${e.empresa?`<div class="hint">${esc(e.empresa)}</div>`:''}<div class="pobs"${e.obs?'':' style="background:none;border:0;padding:0"'}>${e.obs?`<b>Obs.:</b> <span class="pobst">${esc(e.obs)}</span> `:''}<button type="button" class="lnk pobsed" data-pobsed="${esc(e.cnpj)}">${e.obs?'Editar':'+ Observação'}</button></div>
    ${telRows((e.tels&&e.tels.length?e.tels:[]).concat(e.cel?[e.cel]:[]))}<div class="row"><button class="btn sm" type="button" data-plig="${e.cnpj}">Pôr na lista para ligar</button>${pCrmBtn(e)}</div>${(()=>{const cl=window.CRM_find?window.CRM_find(e.cnpj,e.tels):null;return cicRow('p',e.cnpj,(cl&&cl.cic)||e.cic||'')})()}${e.tipo==='visita'?remBox('p',e.cnpj,e.d,e.h,true,c._open):remBox('r',e.cnpj,e.d,e.h||'',false,c._open)}</div>`}
 function telRows(list){const seen=new Set();return list.map(t=>String(t||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'')).filter(t=>t&&!seen.has(t)&&seen.add(t)).map(t=>`<div class="row"><span class="mono">${fmtTel(t)}</span><button class="btn sm" type="button" data-copy="${dial(t)}">Copiar</button><a class="btn sm ghost" href="https://wa.me/55${t}" target="_blank" rel="noopener">WhatsApp</a></div>`).join('')}
@@ -2717,7 +2719,7 @@ function leadCard(L){
     <div class="lc-st">
       <div class="status s3">${STATUS.map(([k,n])=>{const on=k==='atendeu'?FAL(L.status):L.status===k;return `<button type="button" data-set="${k}" class="${on?'on':''}" aria-pressed="${on}">${n}</button>`}).join('')}</div>
       ${FAL(L.status)?`<div class="subst">${SUBS.map(([k,n])=>`<button type="button" data-sub="${k}" class="${L.status===k?'on':''}" aria-pressed="${L.status===k}">${n}</button>`).join('')}</div>`:''}
-      ${L.status==='agendou'?`<div class="visbox"><div class="rq"><input type="date" data-vis value="${esc(L.visita||'')}" min="${today()}"><input type="time" data-vish value="${esc(L.visitaH||'')}" aria-label="Horário">${[[1,'Amanhã'],[2,'+2d'],[7,'+7d']].map(([n,l])=>`<button type="button" class="seg${L.visita===addDays(n)?' on':''}" data-vq="${n}">${l}</button>`).join('')}</div></div>`:''}
+      ${L.status==='agendou'?`<div class="visbox"><div class="rq"><input type="date" data-vis value="${esc(L.visita||'')}" min="${today()}"><input type="time" data-vish value="${esc(L.visitaH||'07:00')}" aria-label="Horário">${[[1,'Amanhã'],[2,'+2d'],[7,'+7d']].map(([n,l])=>`<button type="button" class="seg${L.visita===addDays(n)?' on':''}" data-vq="${n}">${l}</button>`).join('')}</div></div>`:''}
       ${ret?`<div class="retbox"><div class="rq"><input type="date" data-ret value="${esc(L.retorno)}" min="${today()}">${[[1,'Amanhã'],[2,'+2d'],[7,'+7d'],[14,'+14d']].map(([n,l])=>`<button type="button" class="seg${L.retorno===addDays(n)?' on':''}" data-rq="${n}">${l}</button>`).join('')}</div></div>`:''}
       ${(()=>{const ns=[...new Set(socList(rowOf(L.cnpj)).map(x=>titleCase(x[0])))];return FAL(L.status)&&ns.length>1?`<label class="falou">Falei com <select data-falou aria-label="Com quem você falou">${ns.map(n=>`<option${(L.contato||ns[0])===n?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''})()}
       <div class="obsrow"><input type="text" class="obs" data-obs value="${esc(L.obs)}" placeholder="Observação (opcional)"><select class="cicin" data-cic data-lzc="${esc(L.cic||'')}" aria-label="CIC desta ligação"><option value="${esc(L.cic||'')}" selected>${L.cic?esc(L.cic):(cicNow()?'CIC: '+esc(cicNow())+' (do topo)':'CIC: ninguém')}</option></select></div>
@@ -2761,7 +2763,7 @@ $('v-lista').addEventListener('click',async e=>{
   if(e.target.closest('[data-out]')){await removeFromList(L);render();renderLeads()}
 });
 $('v-lista').addEventListener('change',e=>{const card=e.target.closest('[data-id]');if(!card)return;const L=LEADS[card.dataset.id];if(!L)return;
-  const patch=e.target.matches('[data-ret]')?{retorno:e.target.value}:e.target.matches('[data-vis]')?{visita:e.target.value}:e.target.matches('[data-vish]')?{visitaH:e.target.value}:e.target.matches('[data-obs]')?{obs:e.target.value.slice(0,500)}:e.target.matches('[data-cic]')?{cic:e.target.value}:e.target.matches('[data-falou]')?{contato:e.target.value}:null;
+  const patch=e.target.matches('[data-ret]')?{retorno:e.target.value}:e.target.matches('[data-vis]')?Object.assign({visita:e.target.value},L.visitaH?{}:{visitaH:'07:00'}):e.target.matches('[data-vish]')?{visitaH:e.target.value}:e.target.matches('[data-obs]')?{obs:e.target.value.slice(0,500)}:e.target.matches('[data-cic]')?{cic:e.target.value}:e.target.matches('[data-falou]')?{contato:e.target.value}:null;
   if(patch){const N=Object.assign({},L,patch,{upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N);if(patch.retorno!==undefined||patch.visita!==undefined){if(pickerOpen())PICK_PEND=true;else renderLeads()}}});
 // iPad: a roleta de data/hora dispara "change" enquanto gira. Redesenhar a lista nessa hora fecha a roleta.
 // Enquanto um campo de data/hora estiver em uso, a tela espera; redesenha quando ele perde o foco.
