@@ -971,7 +971,7 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
     <!-- AGENDA -->
     <section class="view" id="v-agenda" hidden>
       <div class="head">
-        <div class="agtop"><h1>Agenda</h1><div class="views agseg" role="group" aria-label="O que mostrar no calendário"><button type="button" data-agf="crm" aria-pressed="true">Follow-up de clientes</button><button type="button" data-agf="pros" aria-pressed="true">Prospecção: visitas e retornos</button></div></div>
+        <div class="agtop"><h1>Agenda</h1><div class="views agseg" role="group" aria-label="O que mostrar no calendário"><button type="button" data-agf="vis" aria-pressed="true">Visitas</button><button type="button" data-agf="fup" aria-pressed="true">Follow-up</button><button type="button" data-agf="ret" aria-pressed="true">Retornos</button></div></div>
         <div class="monthnav"><button class="btn navb" type="button" id="cPrev" aria-label="Anterior">‹</button><b id="cLbl"></b><button class="btn navb" type="button" id="cNext" aria-label="Próximo">›</button><button class="btn sm ghost" type="button" id="cToday">Hoje</button></div>
       </div>
       <div class="toolbar" style="margin-top:0">
@@ -1311,8 +1311,8 @@ function go(v){if(v==='prosp')v='p-busca';if(v==='metricas')v='inicio';const pv=
   try{localStorage.setItem('crm_view',v)}catch(e){}window.scrollTo(0,0);if(!pv)renderAll()}
 // painel do dia da prospecção (ligações, falas, atividades, mensagens, lista do dia) vai para a página inicial
 function mountProspHome(){if(window.__prospInit)window.__prospInit();const host=$('prospHome'),hv=document.getElementById('p_v-hoje');if(!host||!hv)return;const pb=$('prodBox');if(pb)pb.hidden=true;if(hv.parentElement!==host){host.appendChild(hv)}hv.hidden=false;if(window.PROSP_day)try{window.PROSP_day(today())}catch(e){}}
-let AGF=new Set(['crm','pros']);try{const x=JSON.parse(localStorage.getItem('crm_agf')||'null');if(Array.isArray(x)&&x.length)AGF=new Set(x)}catch(e){}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-agf]');if(!b)return;const k=b.dataset.agf;if(AGF.has(k)){if(AGF.size>1)AGF.delete(k)}else AGF.add(k);try{localStorage.setItem('crm_agf',JSON.stringify([...AGF]))}catch(er){}renderAgenda()});
+let AGF=new Set(['vis','fup','ret']);try{const x=JSON.parse(localStorage.getItem('crm_agf2')||'null');if(Array.isArray(x)&&x.length)AGF=new Set(x)}catch(e){}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-agf]');if(!b)return;const k=b.dataset.agf;if(AGF.has(k)){if(AGF.size>1)AGF.delete(k)}else AGF.add(k);try{localStorage.setItem('crm_agf2',JSON.stringify([...AGF]))}catch(er){}renderAgenda()});
 // contador da lista de ligações no menu
 setInterval(()=>{const t=document.getElementById('p_tabLista');const n=t?t.textContent.trim():'';document.querySelectorAll('[data-pcount]').forEach(x=>{if(x.textContent!==n)x.textContent=n&&n!=='0'?n:''})},1500);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;go(b.dataset.go)});
@@ -1525,8 +1525,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.45';
+const APP_VER='4.46';
 const VERSOES=[
+ ['4.46','30/11/2026','Agenda: botões Visitas, Follow-up e Retornos'],
  ['4.45','30/11/2026','Horário 07:00 já vem marcado ao escolher data; Agenda: horário em destaque e sem o texto Último'],
  ['4.44','27/11/2026','Agenda: campo de pesquisa por nome, empresa ou telefone'],
  ['4.43','26/11/2026','Busca: campo “Pesquisar na lista” no topo, que procura só na lista ou segmento escolhido'],
@@ -1878,8 +1879,8 @@ function renderAgenda(){
   document.querySelectorAll('[data-av]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.av===aView));
   renderChips('aChips');
   document.querySelectorAll('[data-agf]').forEach(b=>b.setAttribute('aria-pressed',AGF.has(b.dataset.agf)));
-  const by={};if(AGF.has('crm'))agendaRows().forEach(c=>(by[c.proximo]=by[c.proximo]||[]).push(c));
-  PEV={};const fAct=Object.entries(filters).filter(([k,v])=>v&&v.length),fOnlyCic=fAct.every(([k])=>k==='cic');if(AGF.has('pros')&&fOnlyCic)for(const e of (window.PROSP_events?window.PROSP_events():[])){const fc=filters.cic&&filters.cic.length?filters.cic:null;if(fc&&!fc.includes(e.cic||'(vazio)'))continue;const cli=window.CRM_find?window.CRM_find(e.cnpj,e.tels):null;if(cli&&cli.proximo)continue;
+  const by={};if(AGF.has('vis')||AGF.has('fup'))agendaRows().forEach(c=>{if(!AGF.has(proxTipo(c)==='visita'?'vis':'fup'))return;(by[c.proximo]=by[c.proximo]||[]).push(c)});
+  PEV={};const fAct=Object.entries(filters).filter(([k,v])=>v&&v.length),fOnlyCic=fAct.every(([k])=>k==='cic');if((AGF.has('vis')||AGF.has('ret'))&&fOnlyCic)for(const e of (window.PROSP_events?window.PROSP_events():[])){if(!AGF.has(e.tipo==='visita'?'vis':'ret'))continue;const fc=filters.cic&&filters.cic.length?filters.cic:null;if(fc&&!fc.includes(e.cic||'(vazio)'))continue;const cli=window.CRM_find?window.CRM_find(e.cnpj,e.tels):null;if(cli&&cli.proximo)continue;
     const id='pp:'+e.tipo+':'+e.cnpj;PEV[id]=e;(by[e.d]=by[e.d]||[]).push({id,nome:e.nome,etapa:e.tipo==='visita'?'Visita (prospecção)':'Retorno (prospecção)',proximo:e.d,proxH:e.h,emp:[],_p:e})}{const nrm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const qv=(document.getElementById('aQ')||{}).value||'';const qn=nrm(qv.trim()),qd=qv.replace(/\D/g,'');if(qn){for(const k of Object.keys(by)){by[k]=by[k].filter(c=>{const e=c._p;const tx=nrm([c.nome,c.empresa,e&&e.empresa,e&&e.nome].filter(Boolean).join(' '));const tl=[c.cel].concat(e?e.tels:[]).filter(Boolean).map(x=>String(x).replace(/\D/g,'')).join(' ');return qn.split(/\s+/).every(w=>tx.includes(w))||(qd.length>=4&&tl.includes(qd))});if(!by[k].length)delete by[k]}}}
   Object.values(by).forEach(l=>l.sort((a,b)=>((a.proxH||'99:99').localeCompare(b.proxH||'99:99'))||a.nome.localeCompare(b.nome)));
   const m=calMonth;let h='';
