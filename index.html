@@ -953,7 +953,7 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
             <div class="mpop" id="morePop" hidden>
               <label class="l" for="sortSel">Ordenar por</label>
               <select id="sortSel"><option value="proximo">Próximo contato</option><option value="upd">Atualizados recentemente</option><option value="nome">Nome A–Z</option><option value="criado">Mais novos</option></select>
-              <button class="btn ghost" type="button" id="expBtn">Baixar planilha</button>
+              <button class="btn ghost" type="button" hidden id="expBtn">Baixar planilha</button>
             </div></div>
           <button class="ibtn prim" type="button" id="newCli" title="Novo cliente" aria-label="Novo cliente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
@@ -1125,7 +1125,7 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
         <div class="applied" id="p_applied"></div>
         <div class="row" style="margin-bottom:12px">
           <button class="btn primary" id="p_addPage" type="button">Pôr as 20 desta página na lista</button>
-          <button class="btn" id="p_xlsBtn" type="button">Baixar planilha</button>
+          <button class="btn" id="p_xlsBtn" type="button" hidden>Baixar planilha</button>
         </div>
         <div class="list" id="p_list"><div class="empty">Carregando a base de Várzea Grande…</div></div>
         <div class="pager" id="p_pager"></div>
@@ -1146,7 +1146,7 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
 
   <!-- MINHA LISTA -->
   <section class="view" id="p_v-lista" hidden>
-    <div class="toolbar"><h2>Minha lista de ligações</h2><button class="btn sm" id="p_expList" type="button">Baixar lista</button></div>
+    <div class="toolbar"><h2>Minha lista de ligações</h2><button class="btn sm" id="p_expList" type="button" hidden>Baixar lista</button></div>
     <div class="row" style="margin-bottom:12px"><button class="btn primary" id="p_saveAll" type="button">Salvar marcadas</button><button class="btn" id="p_clearList" type="button">Limpar sem marcação</button></div>
     <p class="hint" style="margin:0 0 12px">Marque o resultado de cada ligação. “Salvar” manda para a Agenda e tira da lista. “Limpar” tira as que você não marcou, para trocar de segmento.</p>
     <div class="cicbar"><label for="p_cicNow"><b>Ligando junto com CIC</b> <span class="hint">(opcional)</span></label><select id="p_cicNow" aria-label="CIC ligando junto"></select><input id="p_cicNew" placeholder="Nome do CIC" autocomplete="off" hidden><button class="btn sm ghost" type="button" id="p_cicClr" hidden>Limpar</button></div>
@@ -1168,7 +1168,7 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
       <div class="naotop" hidden>
         <div class="seg" role="group" aria-label="Período"><button type="button" data-np="0" aria-pressed="true">Hoje</button><button type="button" data-np="1">Ontem</button><button type="button" data-np="7">7 dias</button><button type="button" data-np="30">30 dias</button></div>
       </div>
-      <div class="row naoacts"><button class="btn sm primary" type="button" id="p_naoCopy">Copiar números</button><button class="btn sm" type="button" id="p_naoXls">Baixar planilha</button></div>
+      <div class="row naoacts"><button class="btn sm primary" type="button" id="p_naoCopy">Copiar números</button><button class="btn sm" type="button" hidden id="p_naoXls">Baixar planilha</button></div>
       <p class="hint" style="margin:0">Copiar números: um por linha, no formato 55 + DDD + número, pronto para colar na ferramenta de disparo.</p>
       <div class="list" id="p_naoList"></div>
     </details>
@@ -1529,8 +1529,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.49';
+const APP_VER='4.50';
 const VERSOES=[
+ ['4.50','01/12/2026','Botões de baixar planilha escondidos (CRM, Prospector, lista de ligações e Não atenderam)'],
  ['4.49','01/12/2026','Mensagem enviada atualiza de hora em hora (8h–22h), igual em todos os aparelhos; app abre mais rápido (planilha só carrega quando usar, app guardado no aparelho)'],
  ['4.48','01/12/2026','Resumo: Não atenderam separado em Sem mensagem e Mensagem enviada; quem recebeu disparo só muda de grupo 10 min após o último WhatsApp'],
  ['4.47','30/11/2026','Agenda: ✓ Follow-up feito (com próximo follow-up) e contagem nas Métricas; observação nova ao mudar data do retorno'],
