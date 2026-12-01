@@ -1233,7 +1233,8 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
 <div class="modal" id="modal" hidden><div class="mcard" id="mcard"></div></div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>// planilhas: a biblioteca (≈900 KB) só baixa quando for exportar/importar, para o app abrir rápido
+let XLP=null;function loadXL(){if(window.XLSX)return Promise.resolve(true);return XLP||(XLP=new Promise(ok=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(true);s.onerror=()=>{XLP=null;ok(false)};document.head.appendChild(s)}))}</script>
 <script>
 (function(){
 // ---------- configuração padrão das colunas
@@ -1528,8 +1529,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.48';
+const APP_VER='4.49';
 const VERSOES=[
+ ['4.49','01/12/2026','Mensagem enviada atualiza de hora em hora (8h–22h), igual em todos os aparelhos; app abre mais rápido (planilha só carrega quando usar, app guardado no aparelho)'],
  ['4.48','01/12/2026','Resumo: Não atenderam separado em Sem mensagem e Mensagem enviada; quem recebeu disparo só muda de grupo 10 min após o último WhatsApp'],
  ['4.47','30/11/2026','Agenda: ✓ Follow-up feito (com próximo follow-up) e contagem nas Métricas; observação nova ao mudar data do retorno'],
  ['4.46','30/11/2026','Agenda: botões Visitas, Follow-up e Retornos'],
@@ -2029,7 +2031,7 @@ $('mmNext').addEventListener('click',()=>{if(mPer==='mes')mRef=new Date(mRef.get
 
 // ---------- exportar
 $('expBtn').addEventListener('click',async()=>{
-  if(typeof XLSX==='undefined')return toast('A planilha não carregou. Tente de novo.');
+  if(!await loadXL())return toast('A planilha não carregou. Tente de novo.');
   const rows=visibleRows().map(c=>{const o={'Cliente':c.nome};COLS.filter(cd=>cd.type!=='updates').forEach(cd=>{let v=getV(c,cd.id);if(Array.isArray(v))v=v.join(', ');if(cd.type==='telefone')v=dial(v);o[cd.label]=v??''});o['Última atualização']=(c.updates&&c.updates[0])?c.updates[0].txt:'';return o});
   const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Clientes');
   const dl=window.claude&&await window.claude.use('downloads');if(!dl)return toast('Este aparelho não permite baixar daqui.');
@@ -2468,7 +2470,7 @@ function openImport(){
 let IMP=null;
 async function readImport(){
   const f=$('impFile').files[0];if(!f)return;
-  if(typeof XLSX==='undefined'){toast('A leitura de planilhas não carregou. Recarregue a página.');return}
+  if(!await loadXL()){toast('A leitura de planilhas não carregou. Tente de novo.');return}
   try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];const all=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false}),allR=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
     const keep=all.map((r,i)=>i).filter(i=>all[i].some(x=>String(x).trim()));const rows=keep.map(i=>all[i]),raws=keep.map(i=>allR[i]||[]);
     const nc=Math.max(...rows.map(r=>r.length));const head=Array.from({length:nc},(_,i)=>String(rows[0][i]??'').trim());IMP={rows:rows.slice(1),raw:raws.slice(1),head,name:f.name.replace(/\.[^.]+$/,'')};
@@ -2980,14 +2982,14 @@ $('v-resumo').addEventListener('click',e=>{const b=e.target.closest('[data-rq]')
 $('rsFrom').addEventListener('change',()=>{const a=$('rsFrom').value;if(!a)return;RS.from=a;if(!RS.to||RS.to<a)RS.to=a;RS.q=-1;renderResumo()});
 $('rsTo').addEventListener('change',()=>{const a=$('rsTo').value;if(!a)return;RS.to=a;if(!RS.from||RS.from>a)RS.from=a;RS.q=-1;renderResumo()});
 // disparos: quem recebeu WhatsApp fica parado na lista "Sem mensagem" até 10 min depois do último clique, e só então vai para "Mensagem enviada"
-const NAO_HOLD_MS=10*60e3;let NAO_HT=null;
-function naoHold(){try{const o=JSON.parse(localStorage.getItem('p_naoHold')||'null');if(o&&Date.now()-o.last<NAO_HOLD_MS)return o}catch(e){}return {ids:[],last:0}}
-function naoHoldAdd(id){const o=naoHold();if(!o.ids.includes(id))o.ids.push(id);o.last=Date.now();try{localStorage.setItem('p_naoHold',JSON.stringify(o))}catch(e){}naoHoldTimer()}
-function naoHoldTimer(){clearTimeout(NAO_HT);const o=naoHold();if(!o.last)return;NAO_HT=setTimeout(()=>{try{localStorage.removeItem('p_naoHold')}catch(e){}renderNao()},Math.max(1000,o.last+NAO_HOLD_MS-Date.now()))}
-setTimeout(naoHoldTimer,0);
-function renderNao(){if(!$('naoList'))return;setTimeout(naoRestore,50);const all=naoItems(),hold=naoHold(),held=L=>hold.ids.includes(L.cnpj);
+// corte de hora em hora (8h às 22h): quem recebeu disparo depois do último corte continua em "Sem mensagem" (marcado ✓) até a próxima hora cheia
+function naoCut(){const d=new Date(),h=d.getHours();d.setMinutes(0,0,0);if(h>=22)d.setHours(22);else if(h<8){d.setDate(d.getDate()-1);d.setHours(22)}return d.getTime()}
+function naoNext(){const d=new Date(),h=d.getHours();d.setMinutes(0,0,0);if(h<8)d.setHours(8);else if(h>=22){d.setDate(d.getDate()+1);d.setHours(8)}else d.setHours(h+1);return d}
+let NAO_HT=null;function naoHoldTimer(){clearTimeout(NAO_HT);NAO_HT=setTimeout(()=>{renderNao();naoHoldTimer()},Math.max(5000,naoNext()-Date.now()+2000))}
+setTimeout(naoHoldTimer,0);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('naoList')){renderNao();naoHoldTimer()}});
+function renderNao(){if(!$('naoList'))return;setTimeout(naoRestore,50);const all=naoItems(),cut=naoCut(),held=L=>{if(!dispAfter(L))return false;const d=Array.isArray(L.disp)?L.disp:[];return d.length>0&&Date.parse(d[d.length-1])>cut};
   const pend=all.filter(L=>!dispAfter(L)||held(L)),sent=all.filter(L=>dispAfter(L)&&!held(L));$('naoCount').textContent=pend.length;
-  const quando=hold.last?new Date(hold.last+NAO_HOLD_MS).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+  const nx=naoNext(),quando=(nx.getDate()!==new Date().getDate()?'amanhã ':'')+String(nx.getHours()).padStart(2,'0')+'h';
   const card=L=>{const h=naoH(L),cel=naoCel(L),nt=L.hist.filter(x=>x.s==='nao').length+(inList(L)?1:0);
     return `<article class="card rowc nao${dispAfter(L)?' done':''}"><div class="rc-id"><div class="owner">${esc(L.socio||L.empresa)}${cpn(L.socio||L.empresa)}</div>${L.socio&&L.empresa&&norm(L.empresa)!==norm(L.socio)?`<div class="emp">${esc(L.empresa)}</div>`:''}<div class="rc-sub">Não atendeu ${new Date(h.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${nt>1?` · ${nt}ª tentativa`:''}${dispAfter(L)?' · disparo feito '+dispLast(L).split('-').reverse().slice(0,2).join('/'):''}</div></div>
       <div class="rc-act"><span class="mono">${fmtDial(cel)}</span><a class="btn sm wa${dispAfter(L)?' sent':''}" href="https://wa.me/55${cel}" target="_blank" rel="noopener" data-wad="${L.cnpj}" title="${dispAfter(L)?'Disparo feito':'Abrir conversa'}">WhatsApp</a>${held(L)?`<span class="hint">✓ enviado · vai para "Mensagem enviada" às ${quando}</span>`:''}${inList(L)?'<span class="hint">na lista de hoje</span>':`<button class="btn sm ghost" type="button" data-relist="${L.cnpj}">Ligar de novo</button>`}</div></article>`};
@@ -2995,7 +2997,7 @@ function renderNao(){if(!$('naoList'))return;setTimeout(naoRestore,50);const all
     :`<div class="empty">Ninguém neste período — quem você marcar "Não atendeu" e salvar aparece aqui.</div>`}
 $('naoBox').querySelectorAll('[data-np]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.np===NAO_P));
 $('naoBox').addEventListener('click',async e=>{
-  const w=e.target.closest('a[data-wad]');if(w){try{localStorage.setItem('p_naoLast',JSON.stringify({id:w.dataset.wad,t:Date.now()}))}catch(x){}NAO_BACK=Date.now();const L=LEADS[w.dataset.wad];naoHoldAdd(w.dataset.wad);if(L&&!dispAfter(L)){const N=Object.assign({},L,{disp:(Array.isArray(L.disp)?L.disp:[]).concat([new Date().toISOString()]),upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N)}setTimeout(renderNao,600);return}
+  const w=e.target.closest('a[data-wad]');if(w){try{localStorage.setItem('p_naoLast',JSON.stringify({id:w.dataset.wad,t:Date.now()}))}catch(x){}NAO_BACK=Date.now();const L=LEADS[w.dataset.wad];if(L&&!dispAfter(L)){const N=Object.assign({},L,{disp:(Array.isArray(L.disp)?L.disp:[]).concat([new Date().toISOString()]),upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N)}setTimeout(renderNao,600);return}
   const p=e.target.closest('[data-np]');if(p){NAO_P=+p.dataset.np;try{localStorage.setItem('p_naoP',NAO_P)}catch(x){}$('naoBox').querySelectorAll('[data-np]').forEach(b=>b.setAttribute('aria-pressed',b===p));renderNao();return}
   const d=e.target.closest('[data-ndisp]');if(d){const L=LEADS[d.dataset.ndisp];if(!L)return;const a=Array.isArray(L.disp)?L.disp.slice():[];if(dispAfter(L))a.pop();else a.push(new Date().toISOString());const N=Object.assign({},L,{disp:a,upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N);renderNao();return}
   const r=e.target.closest('[data-relist]');if(r){const L=LEADS[r.dataset.relist];if(!L)return;const N=Object.assign({},L,{inList:true,status:'novo',statusT:'',upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N);renderLeads();return}
@@ -3011,7 +3013,7 @@ async function save(filename,data){
   if(!dl){toast('Este aparelho não permite baixar arquivos daqui.');return false}
   try{await dl.save({filename,data});return true}catch(e){if(e&&e.code!=='declined')toast('Não consegui salvar.');return false}
 }
-function xlsx(rows,name){if(typeof XLSX==='undefined'){toast('A planilha não carregou. Tente de novo.');return}
+async function xlsx(rows,name){if(!await loadXL()){toast('A planilha não carregou. Tente de novo.');return}
   const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Lista');
   return save(name+'-'+today()+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]))}
 $('xlsBtn').addEventListener('click',()=>{if(!filtered.length)return toast('Nada para baixar.');
@@ -3102,5 +3104,5 @@ document.addEventListener('focusout',()=>setTimeout(()=>{upd();try{window.scroll
 if(window.visualViewport)visualViewport.addEventListener('resize',upd);})();
 </script>
 <script type="module" src="bridge.js"></script>
-<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true});navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.t!=='crm-upd')return;const ae=document.activeElement;if(performance.now()<10000&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))return location.reload();if(document.getElementById('updBar'))return;const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent='Nova versão pronta · tocar para atualizar';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99999;background:#2e7d32;color:#fff;border:0;border-radius:20px;padding:9px 16px;font:600 14px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b)});navigator.serviceWorker.ready.then(()=>{const c=navigator.serviceWorker.controller;if(c)c.postMessage({t:'ask'})})}</script>
 </body></html>
