@@ -848,6 +848,7 @@ nav.side .foot .verb:hover{text-decoration-color:currentColor}
 @media (max-width:600px){#v-trabalho.qopen .mtitle{display:none}}
 .kanban:where(:not(#v-prosp *):not(#prospHome *)){overscroll-behavior-x:contain}.kcol:where(:not(#v-prosp *):not(#prospHome *)) .kbody{overscroll-behavior-x:auto;overscroll-behavior-y:none}.dpanel,.dright .feed{overscroll-behavior:contain}
 html,body{overscroll-behavior-y:none}
+.naoh{margin:10px 0 6px;font-size:15px}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
 .fdbox{display:grid;gap:8px;padding:10px;border:1px dashed var(--accent);border-radius:10px;margin-top:6px}.fdbox[hidden]{display:none}.fdbox input[type=date],.fdbox input[type=time]{width:auto}
 .act .top .hora{flex:0 0 auto;border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:800;font-size:15px;border-radius:8px;padding:2px 9px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .listq{margin:0 0 10px}.listq input{width:100%;font-size:16px;padding:12px 14px;border-radius:12px}
@@ -1527,8 +1528,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.47';
+const APP_VER='4.48';
 const VERSOES=[
+ ['4.48','01/12/2026','Resumo: Não atenderam separado em Sem mensagem e Mensagem enviada; quem recebeu disparo só muda de grupo 10 min após o último WhatsApp'],
  ['4.47','30/11/2026','Agenda: ✓ Follow-up feito (com próximo follow-up) e contagem nas Métricas; observação nova ao mudar data do retorno'],
  ['4.46','30/11/2026','Agenda: botões Visitas, Follow-up e Retornos'],
  ['4.45','30/11/2026','Horário 07:00 já vem marcado ao escolher data; Agenda: horário em destaque e sem o texto Último'],
@@ -2977,14 +2979,23 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matche
 $('v-resumo').addEventListener('click',e=>{const b=e.target.closest('[data-rq]');if(b){rsSet(+b.dataset.rq);renderResumo()}});
 $('rsFrom').addEventListener('change',()=>{const a=$('rsFrom').value;if(!a)return;RS.from=a;if(!RS.to||RS.to<a)RS.to=a;RS.q=-1;renderResumo()});
 $('rsTo').addEventListener('change',()=>{const a=$('rsTo').value;if(!a)return;RS.to=a;if(!RS.from||RS.from>a)RS.from=a;RS.q=-1;renderResumo()});
-function renderNao(){if(!$('naoList'))return;setTimeout(naoRestore,50);const it=naoItems();$('naoCount').textContent=it.length;
-  $('naoList').innerHTML=it.length?it.map(L=>{const h=naoH(L),cel=naoCel(L),nt=L.hist.filter(x=>x.s==='nao').length+(inList(L)?1:0);
+// disparos: quem recebeu WhatsApp fica parado na lista "Sem mensagem" até 10 min depois do último clique, e só então vai para "Mensagem enviada"
+const NAO_HOLD_MS=10*60e3;let NAO_HT=null;
+function naoHold(){try{const o=JSON.parse(localStorage.getItem('p_naoHold')||'null');if(o&&Date.now()-o.last<NAO_HOLD_MS)return o}catch(e){}return {ids:[],last:0}}
+function naoHoldAdd(id){const o=naoHold();if(!o.ids.includes(id))o.ids.push(id);o.last=Date.now();try{localStorage.setItem('p_naoHold',JSON.stringify(o))}catch(e){}naoHoldTimer()}
+function naoHoldTimer(){clearTimeout(NAO_HT);const o=naoHold();if(!o.last)return;NAO_HT=setTimeout(()=>{try{localStorage.removeItem('p_naoHold')}catch(e){}renderNao()},Math.max(1000,o.last+NAO_HOLD_MS-Date.now()))}
+setTimeout(naoHoldTimer,0);
+function renderNao(){if(!$('naoList'))return;setTimeout(naoRestore,50);const all=naoItems(),hold=naoHold(),held=L=>hold.ids.includes(L.cnpj);
+  const pend=all.filter(L=>!dispAfter(L)||held(L)),sent=all.filter(L=>dispAfter(L)&&!held(L));$('naoCount').textContent=pend.length;
+  const quando=hold.last?new Date(hold.last+NAO_HOLD_MS).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+  const card=L=>{const h=naoH(L),cel=naoCel(L),nt=L.hist.filter(x=>x.s==='nao').length+(inList(L)?1:0);
     return `<article class="card rowc nao${dispAfter(L)?' done':''}"><div class="rc-id"><div class="owner">${esc(L.socio||L.empresa)}${cpn(L.socio||L.empresa)}</div>${L.socio&&L.empresa&&norm(L.empresa)!==norm(L.socio)?`<div class="emp">${esc(L.empresa)}</div>`:''}<div class="rc-sub">Não atendeu ${new Date(h.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${nt>1?` · ${nt}ª tentativa`:''}${dispAfter(L)?' · disparo feito '+dispLast(L).split('-').reverse().slice(0,2).join('/'):''}</div></div>
-      <div class="rc-act"><span class="mono">${fmtDial(cel)}</span><a class="btn sm wa${dispAfter(L)?' sent':''}" href="https://wa.me/55${cel}" target="_blank" rel="noopener" data-wad="${L.cnpj}" title="${dispAfter(L)?'Disparo feito':'Abrir conversa'}">WhatsApp</a>${inList(L)?'<span class="hint">na lista de hoje</span>':`<button class="btn sm ghost" type="button" data-relist="${L.cnpj}">Ligar de novo</button>`}</div></article>`}).join('')
+      <div class="rc-act"><span class="mono">${fmtDial(cel)}</span><a class="btn sm wa${dispAfter(L)?' sent':''}" href="https://wa.me/55${cel}" target="_blank" rel="noopener" data-wad="${L.cnpj}" title="${dispAfter(L)?'Disparo feito':'Abrir conversa'}">WhatsApp</a>${held(L)?`<span class="hint">✓ enviado · vai para "Mensagem enviada" às ${quando}</span>`:''}${inList(L)?'<span class="hint">na lista de hoje</span>':`<button class="btn sm ghost" type="button" data-relist="${L.cnpj}">Ligar de novo</button>`}</div></article>`};
+  $('naoList').innerHTML=all.length?`<h4 class="naoh">Sem mensagem <span class="hint">${pend.length}</span></h4>`+(pend.length?pend.map(card).join(''):'<div class="empty">Todos já receberam mensagem.</div>')+(sent.length?`<details class="naosent"><summary><b>Mensagem enviada</b> <span class="hint">${sent.length}</span></summary>${sent.map(card).join('')}</details>`:'')
     :`<div class="empty">Ninguém neste período — quem você marcar "Não atendeu" e salvar aparece aqui.</div>`}
 $('naoBox').querySelectorAll('[data-np]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.np===NAO_P));
 $('naoBox').addEventListener('click',async e=>{
-  const w=e.target.closest('a[data-wad]');if(w){try{localStorage.setItem('p_naoLast',JSON.stringify({id:w.dataset.wad,t:Date.now()}))}catch(x){}NAO_BACK=Date.now();const L=LEADS[w.dataset.wad];if(L&&!dispAfter(L)){const N=Object.assign({},L,{disp:(Array.isArray(L.disp)?L.disp:[]).concat([new Date().toISOString()]),upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N);setTimeout(renderNao,600)}return}
+  const w=e.target.closest('a[data-wad]');if(w){try{localStorage.setItem('p_naoLast',JSON.stringify({id:w.dataset.wad,t:Date.now()}))}catch(x){}NAO_BACK=Date.now();const L=LEADS[w.dataset.wad];naoHoldAdd(w.dataset.wad);if(L&&!dispAfter(L)){const N=Object.assign({},L,{disp:(Array.isArray(L.disp)?L.disp:[]).concat([new Date().toISOString()]),upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N)}setTimeout(renderNao,600);return}
   const p=e.target.closest('[data-np]');if(p){NAO_P=+p.dataset.np;try{localStorage.setItem('p_naoP',NAO_P)}catch(x){}$('naoBox').querySelectorAll('[data-np]').forEach(b=>b.setAttribute('aria-pressed',b===p));renderNao();return}
   const d=e.target.closest('[data-ndisp]');if(d){const L=LEADS[d.dataset.ndisp];if(!L)return;const a=Array.isArray(L.disp)?L.disp.slice():[];if(dispAfter(L))a.pop();else a.push(new Date().toISOString());const N=Object.assign({},L,{disp:a,upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N);renderNao();return}
   const r=e.target.closest('[data-relist]');if(r){const L=LEADS[r.dataset.relist];if(!L)return;const N=Object.assign({},L,{inList:true,status:'novo',statusT:'',upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N);renderLeads();return}
