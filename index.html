@@ -251,6 +251,7 @@ td .copyb{border:1px solid var(--accent);background:var(--accent-soft);border-ra
 details.dgrp.late>summary b{background:var(--warn);color:#fff}
 .act.msgrow.done{opacity:.6}
 .pobsedit{display:grid;gap:6px;margin:4px 0}.pobsedit textarea{min-height:70px}
+button.lnk.obshb{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:600;padding:2px 4px;cursor:pointer;text-decoration:underline}.obsh{margin-top:6px;padding-top:6px;border-top:1px dashed #e0b23c;display:grid;gap:4px}.obsh>div{font-size:13px}.obsh b{font-family:var(--mono);font-weight:600;margin-right:4px}
 button.lnk.pobsed{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:600;padding:2px 4px;cursor:pointer;text-decoration:underline}
 /* ===== módulo Prospecção ===== */
 :root :is(#v-prosp,#prospHome){
@@ -1384,11 +1385,20 @@ const NXT=[['visita','Visita'],['fup','Follow-up']];
 // tipo da próxima atividade: o que foi escolhido; sem escolha, quem está em "Agendou" é visita
 let NXEDIT=false,NXDONE=null;
 function proxTipo(c){const t=c.proxTipo||(c.etapa==='Agendou'?'visita':'fup');return t==='retorno'?'fup':t}
+// bloco "Obs." dos cartões da agenda: mostra a última anotação com data; "Anteriores" abre as outras com data
+const AUTO_UPD=/^(Ligação feita\. Próximo contato|Veio da prospecção\.$|Prospecção: agendou visita)/;
+function obsList(cnpj,c){const a=(cnpj&&window.PROSP_obsHist?window.PROSP_obsHist(cnpj):[]).slice();
+  if(c&&Array.isArray(c.updates))for(const u of c.updates){const tx=String(u.txt||'').trim();if(tx&&!AUTO_UPD.test(tx))a.push({t:Date.parse(u.t)||+u.t||0,txt:tx,src:'c'})}
+  const seen=new Set();return a.filter(x=>{const k=x.txt.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>y.t-x.t)}
+const obsD=(t,ano)=>t?new Date(t).toLocaleDateString('pt-BR',ano?{day:'2-digit',month:'2-digit',year:'2-digit'}:{day:'2-digit',month:'2-digit'}):'';
+function obsBlock(cnpj,c,empty){const L=obsList(cnpj,c);if(!L.length)return empty||'';const f=L[0],r=L.slice(1);
+  return `<div class="pobs"><b>Obs.${f.t?' '+obsD(f.t):''}:</b> <span class="pobst">${esc(f.txt)}</span> ${f.src==='p'&&cnpj?`<button type="button" class="lnk pobsed" data-pobsed="${esc(cnpj)}">Editar</button>`:''}${r.length?`<button type="button" class="lnk obshb" data-obsh>Anteriores (${r.length})</button><div class="obsh" hidden>${r.map(x=>`<div><b>${x.t?obsD(x.t,1):'—'}</b> ${esc(x.txt)}</div>`).join('')}</div>`:''}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-obsh]');if(!b)return;e.preventDefault();e.stopPropagation();const h=b.nextElementSibling;if(!h)return;h.hidden=!h.hidden;b.textContent=h.hidden?b.textContent.replace('Ocultar','Anteriores'):b.textContent.replace('Anteriores','Ocultar')},true);
 function actCard(c){
   const t=today();const late=c.proximo&&c.proximo<t;
-  return `<div class="act" data-id="${c.id}"><div class="top">${c.proxH?`<span class="hora">${esc(c.proxH)}</span>`:''}<span class="nm" data-open="${c.id}">${esc(c.nome)}</span><button class="btn sm ghost cpn" type="button" data-cpn="${esc(c.nome||"")}" title="Copiar nome">Copiar</button>${c.proximo?`<span class="${late?'late':'hint'}">${late?'Atrasado · ':''}${{visita:'Visita',retorno:'Retorno',fup:'Follow-up'}[proxTipo(c)]} · ${fmtD(c.proximo)}</span>`:''}</div>
+  return `<div class="act" data-id="${c.id}"><div class="top">${c.proxH?`<span class="hora">${esc(c.proxH)}</span>`:''}<span class="nm" data-open="${c.id}">${esc(c.nome)}</span><button class="btn sm ghost cpn" type="button" data-cpn="${esc(c.nome||"")}" title="Copiar nome">Copiar</button>${c.proximo&&late?`<span class="late">Atrasado · ${{visita:'Visita',retorno:'Retorno',fup:'Follow-up'}[proxTipo(c)]} de ${fmtD(c.proximo)}</span>`:''}</div>
    <div class="row">${pill(colById('etapa'),c.etapa)}${c.emp&&c.emp.length?c.emp.map(e=>`<span class="tagx">${esc(e)}</span>`).join(''):''}${c.empresa?`<span class="hint">${esc(c.empresa)}</span>`:''}</div>
-   ${(()=>{const o=c.cnpj&&window.PROSP_getObs?window.PROSP_getObs(c.cnpj):'';return o?`<div class="pobs"><b>Obs.:</b> <span class="pobst">${esc(o)}</span> <button type="button" class="lnk pobsed" data-pobsed="${esc(c.cnpj)}">Editar</button></div>`:''})()}
+   ${obsBlock(c.cnpj,c)}
    ${telRows([c.cel].concat(c.cnpj&&window.PROSP_tels?window.PROSP_tels(c.cnpj):[]))}
    <div class="row"><button class="btn sm primary" type="button" data-open="${c.id}">Ver ficha e histórico</button>${proxTipo(c)==='visita'?'':`<button class="btn sm" type="button" data-fdone="${c.id}">✓ Follow-up feito</button>`}</div>
    <div class="fdbox" data-fdbox="${c.id}" hidden><input type="text" data-fdtxt placeholder="Como foi? (opcional)" maxlength="500"><div class="row"><span class="hint">Próximo follow-up</span><input type="date" data-fdd value="${(()=>{const x=new Date();x.setDate(x.getDate()+7);return x.toLocaleDateString('sv')})()}"><input type="time" data-fdh value="07:00"></div><div class="row"><button class="btn sm primary" type="button" data-fdsave="${c.id}">Salvar</button><button class="btn sm ghost" type="button" data-fdsave="${c.id}" data-nonext>Salvar sem próximo</button></div></div>
@@ -1530,8 +1540,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.53';
+const APP_VER='4.54';
 const VERSOES=[
+ ['4.54','02/12/2026','Agenda: Obs. mostra a data da última anotação e o link Anteriores abre as antigas com data; cartão não repete Visita · data (só mostra quando está atrasado)'],
  ['4.53','02/12/2026','Resumo no celular: nome e observação não ficam mais espremidos (etiqueta Agendou visita/CIC vai para a linha de baixo)'],
  ['4.52','01/12/2026','Rolagem no iPhone/iPad não trava nem volta mais (a barra de baixo mexia na rolagem a cada parada)'],
  ['4.51','01/12/2026','Não atenderam: a lista não pula mais ao tocar no WhatsApp nem ao voltar do WhatsApp; seção Mensagem enviada continua aberta'],
@@ -1877,8 +1888,8 @@ function agendaRows(){const inc=$('aAll').checked;return Object.values(CLI).filt
 function miniCard(c){const late=c.proximo<today()&&ETAPAS_ATIVAS.includes(c.etapa);return `<button type="button" class="mini" data-open="${c.id}" style="border-left-color:${optColor(colById('etapa'),c.etapa)}"><b>${c.proxH?`<span class="mh">${esc(c.proxH)}</span> `:''}${esc(c.nome)}</b><span>${c._p?'':({visita:'Visita',retorno:'Retorno',fup:'Follow-up'}[proxTipo(c)]+' · ')}${esc(c.etapa)}${c.emp&&c.emp[0]?' · '+esc(c.emp[0]):''}</span></button>`}
 let PEV={};
 function pCard(c){const e=c._p,late=e.d<today();
-  return `<div class="act pact"><div class="top">${e.h?`<span class="hora">${esc(e.h)}</span>`:''}${(()=>{const cl=window.CRM_find?window.CRM_find(e.cnpj,e.tels):null;return cl?`<button type="button" class="nm nmb" data-open="${esc(cl.id)}">${esc(e.nome)}</button>`:`<button type="button" class="nm nmb" data-ptog>${esc(e.nome)}</button>`})()}<button class="btn sm ghost cpn" type="button" data-cpn="${esc(e.nome||"")}" title="Copiar nome">Copiar</button><span class="${late&&e.tipo==='retorno'?'late':'hint'}">${e.tipo==='visita'?'Visita':'Retorno'+(late?' atrasado':'')} · Prospecção</span></div>
-   ${e.empresa?`<div class="hint">${esc(e.empresa)}</div>`:''}<div class="pobs"${e.obs?'':' style="background:none;border:0;padding:0"'}>${e.obs?`<b>Obs.:</b> <span class="pobst">${esc(e.obs)}</span> `:''}<button type="button" class="lnk pobsed" data-pobsed="${esc(e.cnpj)}">${e.obs?'Editar':'+ Observação'}</button></div>
+  return `<div class="act pact"><div class="top">${e.h?`<span class="hora">${esc(e.h)}</span>`:''}${(()=>{const cl=window.CRM_find?window.CRM_find(e.cnpj,e.tels):null;return cl?`<button type="button" class="nm nmb" data-open="${esc(cl.id)}">${esc(e.nome)}</button>`:`<button type="button" class="nm nmb" data-ptog>${esc(e.nome)}</button>`})()}<button class="btn sm ghost cpn" type="button" data-cpn="${esc(e.nome||"")}" title="Copiar nome">Copiar</button><span class="${late&&e.tipo==='retorno'?'late':'hint'}">${late&&e.tipo==='retorno'?'Retorno atrasado · ':''}Prospecção</span></div>
+   ${e.empresa?`<div class="hint">${esc(e.empresa)}</div>`:''}${obsBlock(e.cnpj,null,`<div class="pobs" style="background:none;border:0;padding:0"><button type="button" class="lnk pobsed" data-pobsed="${esc(e.cnpj)}">+ Observação</button></div>`)}
    ${telRows((e.tels&&e.tels.length?e.tels:[]).concat(e.cel?[e.cel]:[]))}<div class="row"><button class="btn sm" type="button" data-plig="${e.cnpj}">Pôr na lista para ligar</button>${pCrmBtn(e)}</div>${(()=>{const cl=window.CRM_find?window.CRM_find(e.cnpj,e.tels):null;return cicRow('p',e.cnpj,(cl&&cl.cic)||e.cic||'')})()}${e.tipo==='visita'?remBox('p',e.cnpj,e.d,e.h,true,c._open):remBox('r',e.cnpj,e.d,e.h||'',false,c._open)}</div>`}
 function telRows(list){const seen=new Set();return list.map(t=>String(t||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'')).filter(t=>t&&!seen.has(t)&&seen.add(t)).map(t=>`<div class="row"><span class="mono">${fmtTel(t)}</span><button class="btn sm" type="button" data-copy="${dial(t)}">Copiar</button><a class="btn sm ghost" href="https://wa.me/55${t}" target="_blank" rel="noopener">WhatsApp</a></div>`).join('')}
 function pCrmBtn(e){const c=window.CRM_find?window.CRM_find(e.cnpj,e.tels):null;return c?`<button class="btn sm ghost" type="button" data-crmopen="${esc(c.id)}" title="Abrir a ficha no CRM">✓ No CRM · ${esc(c.etapa||'')}</button>`:`<button class="btn sm primary" type="button" data-tocrm="${esc(e.cnpj)}" title="Criar como cliente no CRM">→ Enviar ao CRM</button>`}
@@ -3055,6 +3066,13 @@ document.querySelector('#v-prosp nav.tabs').addEventListener('click',e=>{const b
 const t0=store.get('pvg3_tab','busca');if(t0!=='busca')document.querySelector(`#v-prosp nav.tabs [data-v=${t0}]`).click();
 // usado pelo CRM: visitas e retornos da prospecção na agenda única
 window.PROSP_getObs=id=>{const L=LEADS[id];return L?lastObs(L):''};
+// observações com data: cada ligação com obs vira uma entrada; "dd/mm: texto · ..." (obs nova do retorno) vira entradas separadas
+window.PROSP_obsHist=id=>{const L=LEADS[id];if(!L)return [];const out=[];const now=Date.now();
+  const dm=(d,m,ref)=>{const r=new Date(ref);let x=new Date(r.getFullYear(),m-1,d,12);if(x.getTime()>now+864e5)x=new Date(r.getFullYear()-1,m-1,d,12);return x.getTime()};
+  const add=(txt,t)=>{const seg=String(txt||'').split(' · ');let i=0;for(;i<seg.length;i++){const m=seg[i].match(/^(\d{2})\/(\d{2}): ([\s\S]*)$/);if(!m)break;if(m[3].trim())out.push({t:dm(+m[1],+m[2],t||now),txt:m[3].trim(),src:'p'})}
+    const rest=seg.slice(i).join(' · ').trim();if(rest)out.push({t:t||0,txt:rest,src:'p'})};
+  let any=false;for(const h of (L.hist||[]))if(h.obs){any=true;add(h.obs,Date.parse(h.t)||0)}
+  if(!any&&L.obs)add(L.obs,Date.parse(L.upd||'')||0);return out};
 window.PROSP_editObs=(id,txt)=>{const L=LEADS[id];if(!L)return false;const H=(L.hist||[]).slice();let i=-1;for(let k=H.length-1;k>=0;k--)if(H[k].obs){i=k;break}if(i<0&&H.length)i=H.length-1;
   const N=Object.assign({},L,i>=0?{hist:H.map((x,k)=>k===i?Object.assign({},x,{obs:txt}):x)}:{obs:txt},{upd:new Date().toISOString()});LEADS[id]=N;put(N);try{renderLeads();renderHoje()}catch(e){}return true};
 window.PROSP_msgs=d=>{const t=today();const out=[];for(const L of Object.values(LEADS)){if(!L||!L.envio)continue;const e=L.envio;
