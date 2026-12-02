@@ -582,6 +582,7 @@ button.lnk.pobsed{border:0;background:none;color:var(--accent);font:inherit;font
 :is(#v-prosp,#prospHome) .diarow .dt{grid-column:2/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 :is(#v-prosp,#prospHome) .diarow .badge{justify-self:end;white-space:nowrap}
 :is(#v-prosp,#prospHome) .diarow .wa{min-height:32px;padding:0 10px;font-size:13px}
+@media (max-width:700px){:is(#v-prosp,#prospHome) .diarow{grid-template-columns:46px minmax(0,1fr)}:is(#v-prosp,#prospHome) .diarow .dh{grid-row:span 3;align-self:start;padding-top:2px}:is(#v-prosp,#prospHome) .diarow .badge{grid-column:2;justify-self:start;white-space:normal}:is(#v-prosp,#prospHome) .diarow .dt{grid-column:2}}
 :is(#v-prosp,#prospHome) .rsper{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
 :is(#v-prosp,#prospHome) .rsq{display:flex;gap:6px;flex-wrap:wrap}
 :is(#v-prosp,#prospHome) .rsq .seg{padding:8px 14px;font-size:14px}
@@ -1529,8 +1530,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.52';
+const APP_VER='4.53';
 const VERSOES=[
+ ['4.53','02/12/2026','Resumo no celular: nome e observação não ficam mais espremidos (etiqueta Agendou visita/CIC vai para a linha de baixo)'],
  ['4.52','01/12/2026','Rolagem no iPhone/iPad não trava nem volta mais (a barra de baixo mexia na rolagem a cada parada)'],
  ['4.51','01/12/2026','Não atenderam: a lista não pula mais ao tocar no WhatsApp nem ao voltar do WhatsApp; seção Mensagem enviada continua aberta'],
  ['4.50','01/12/2026','Botões de baixar planilha escondidos (CRM, Prospector, lista de ligações e Não atenderam)'],
