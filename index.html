@@ -1386,7 +1386,7 @@ const NXT=[['visita','Visita'],['fup','Follow-up']];
 let NXEDIT=false,NXDONE=null;
 function proxTipo(c){const t=c.proxTipo||(c.etapa==='Agendou'?'visita':'fup');return t==='retorno'?'fup':t}
 // bloco "Obs." dos cartões da agenda: mostra a última anotação com data; "Anteriores" abre as outras com data
-const AUTO_UPD=/^(Ligação feita\. Próximo contato|Veio da prospecção\.$|Prospecção: agendou visita)/;
+const AUTO_UPD=/^(Ligação feita\. Próximo contato|Veio da prospecção\.$|Prospecção: agendou visita|Atendimento passado para o CIC|CIC retirado do atendimento)/;
 function obsList(cnpj,c){const a=(cnpj&&window.PROSP_obsHist?window.PROSP_obsHist(cnpj):[]).slice();
   if(c&&Array.isArray(c.updates))for(const u of c.updates){const tx=String(u.txt||'').trim();if(tx&&!AUTO_UPD.test(tx))a.push({t:Date.parse(u.t)||+u.t||0,txt:tx,src:'c'})}
   const seen=new Set();return a.filter(x=>{const k=x.txt.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>y.t-x.t)}
@@ -1540,8 +1540,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.54';
+const APP_VER='4.55';
 const VERSOES=[
+ ['4.55','02/12/2026','Histórico de Obs. da Agenda não mostra mais as trocas de CIC'],
  ['4.54','02/12/2026','Agenda: Obs. mostra a data da última anotação e o link Anteriores abre as antigas com data; cartão não repete Visita · data (só mostra quando está atrasado)'],
  ['4.53','02/12/2026','Resumo no celular: nome e observação não ficam mais espremidos (etiqueta Agendou visita/CIC vai para a linha de baixo)'],
  ['4.52','01/12/2026','Rolagem no iPhone/iPad não trava nem volta mais (a barra de baixo mexia na rolagem a cada parada)'],
