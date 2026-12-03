@@ -32,15 +32,17 @@ const plain = v => { const o = Object.assign({}, v); o._u = ms(v._u); return o; 
 const ENG = {};
 function engine(name) {
   if (ENG[name]) return ENG[name];
-  const e = ENG[name] = { map: new Map(), subs: new Set(), errs: new Set(), t: null, st: null };
+  const e = ENG[name] = { map: new Map(), subs: new Set(), errs: new Set(), t: null, st: null, full: 0 };
   const emit = () => { clearTimeout(e.t); e.t = setTimeout(() => { const s = snap(e); e.subs.forEach(f => { try { f(s); } catch (x) { console.error(x); } }); }, 0); };
-  const store = () => { clearTimeout(e.st); e.st = setTimeout(() => { const o = {}; let mx = 0; for (const [id, v] of e.map) { o[id] = v; if (!v._pend) mx = Math.max(mx, v._u || 0); } idbPut(name, { docs: o, maxU: mx }); }, 800); };
+  const store = () => { clearTimeout(e.st); e.st = setTimeout(() => { const o = {}; let mx = 0; for (const [id, v] of e.map) { o[id] = v; if (!v._pend) mx = Math.max(mx, v._u || 0); } idbPut(name, { docs: o, maxU: mx, full: e.full, v: 2 }); }, 800); };
   e.emit = () => { emit(); store(); };
   e.ready = (async () => {
     const c = collection(fs, name);
     const cached = await idbGet(name);
     let maxU = 0;
-    if (cached && cached.docs) { for (const [id, v] of Object.entries(cached.docs)) e.map.set(id, v); maxU = cached.maxU || 0; }
+    if (cached && cached.docs) { for (const [id, v] of Object.entries(cached.docs)) e.map.set(id, v); maxU = cached.maxU || 0; e.full = cached.full || 0; }
+    // a cada 3 dias (e na primeira vez depois desta versão) relê tudo do servidor: se a cópia do aparelho ficou incompleta, ela se corrige sozinha
+    if (!cached || cached.v !== 2 || Date.now() - (cached.full || 0) > 3 * 864e5) { maxU = 0; e.full = Date.now(); }
     await new Promise(res => {
       let first = true; const done = () => { if (first) { first = false; res(); } };
       // sem internet ou servidor lento: abre com a cópia do aparelho e continua tentando

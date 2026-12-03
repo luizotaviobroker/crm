@@ -1672,8 +1672,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.56';
+const APP_VER='4.57';
 const VERSOES=[
+ ['4.57','03/12/2026','Prospector sincroniza pelo Firebase em todos os aparelhos: cidades carregadas (Cuiabá, MT), pesquisas salvas, última pesquisa e listas importadas (ao vivo)'],
  ['4.56','02/12/2026','Nova área Leads Meta (tráfego pago): leads do formulário chegam da planilha, etapas Em atendimento/Qualificado/Não qualificado/Visita/Venda voltam para a Meta pela API de Conversões'],
  ['4.55','02/12/2026','Histórico de Obs. da Agenda não mostra mais as trocas de CIC'],
  ['4.54','02/12/2026','Agenda: Obs. mostra a data da última anotação e o link Anteriores abre as antigas com data; cartão não repete Visita · data (só mostra quando está atrasado)'],
@@ -2301,7 +2302,27 @@ let META=null, ROWS=[], EXTRA=false, filtered=[], page=0, seg=-1;
 const state={cnaes:[],nats:[],ex:[]};
 let LEADS={}, db=null, leadsCol=null, stView='todos', agDay=null;
 const $=id=>document.getElementById('p_'+id);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(PSYNC.includes(k))pcfgPush()}};
+// estas preferências do Prospector ficam no Firebase (config/prosp) e valem em todos os aparelhos
+const PSYNC=['pvg_cui','pvg_mt','pvg3_saved','pvg3_last','pvg_secoff'];let pcfgT=null,PCFG_ON=false;
+const rawSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function pcfgPush(){if(!PCFG_ON)return;clearTimeout(pcfgT);pcfgT=setTimeout(()=>{const o={t:Date.now()};PSYNC.forEach(k=>o[k]=store.get(k,null));db.doc('config/prosp').set(o).catch(e=>console.error('config/prosp',e))},1200)}
+function pcfgInit(){if(!db||PCFG_ON===null)return;PCFG_ON=null;let first=true;
+  db.doc('config/prosp').onSnapshot(sn=>{const v=sn.exists?sn.data()||{}:{};let push=!sn.exists;
+    // primeira vez neste aparelho: junta o que ele tem com o que está na nuvem (nada se perde)
+    if(first){const lm=store.get('pvg_mt',[]),rm=Array.isArray(v.pvg_mt)?v.pvg_mt:[];const mt=[...new Set(rm.concat(lm))];if(mt.length!==rm.length)push=true;v.pvg_mt=mt;
+      if(store.get('pvg_cui',0)&&!v.pvg_cui){v.pvg_cui=1;push=true}
+      const ls=store.get('pvg3_saved',{}),rs=v.pvg3_saved&&typeof v.pvg3_saved==='object'?v.pvg3_saved:{};const sv=Object.assign({},ls,rs);if(Object.keys(sv).length!==Object.keys(rs).length)push=true;v.pvg3_saved=sv;
+      if(v.pvg3_last==null&&store.get('pvg3_last',null))push=true;if(v.pvg_secoff==null)push=true}
+    const before={mt:store.get('pvg_mt',[]),cui:store.get('pvg_cui',0)};
+    if(v.pvg_cui)rawSet('pvg_cui',1);if(Array.isArray(v.pvg_mt))rawSet('pvg_mt',v.pvg_mt);if(v.pvg3_saved)rawSet('pvg3_saved',v.pvg3_saved);
+    if(Array.isArray(v.pvg_secoff)){rawSet('pvg_secoff',v.pvg_secoff);try{SECOFF.clear();v.pvg_secoff.forEach(x=>SECOFF.add(x));applySecs()}catch(e){}}
+    if(first&&v.pvg3_last&&!META)rawSet('pvg3_last',v.pvg3_last);
+    try{renderSaved()}catch(e){}
+    // carrega aqui as cidades que foram ligadas em outro aparelho (só se a base já estiver aberta; senão ela lê ao abrir)
+    if(META){if(v.pvg_cui&&!CUI&&!cuiP&&!CUI_FAIL)loadCuiaba();if(MTC.length)for(const k of (v.pvg_mt||[]))if(!MTL.has(k))loadCity(k,true);
+      if(!first&&Array.isArray(v.pvg_mt))for(const k of [...MTL])if(!v.pvg_mt.includes(k)&&before.mt.includes(k))unloadCity(k)}
+    first=false;PCFG_ON=true;if(push)pcfgPush()},e=>{console.error('config/prosp',e);PCFG_ON=true})}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const fmtBRL=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
@@ -2591,16 +2612,20 @@ function renderSources(){
   if($('mtadd'))$('mtadd').hidden=BASE==='listas';
   $('listHint').innerHTML=LISTAS.length?`<details class="lmng"><summary>Listas importadas (${LISTAS.length})</summary><div class="tags">${LISTAS.map(L=>`<span class="tag"><span>${esc(L.nome)} (${L.n})</span><button type="button" data-dellist="${L.id}" aria-label="Apagar lista">×</button></span>`).join(' ')}</div></details>`:'Importe suas listas em Excel ou CSV pelo botão “+ Importar lista”.';
 }
-async function loadLists(){
-  if(!db)return;
-  try{
-    const meta=await db.collection('listas').get();LISTAS=meta.docs.map(d=>d.data()).filter(Boolean).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));
-    const parts=await db.collection('listasrows').get();
+// listas importadas: escuta o Firebase ao vivo (chega em todos os aparelhos e se corrige sozinho se algo faltou)
+let LSUB=false,LMETA=null,LPARTS=null,LSIG='',lT=null;
+async function loadLists(){if(!db)return;
+  if(!LSUB){LSUB=true;
+    db.collection('listas').onSnapshot(s=>{LMETA=s.docs.map(d=>d.data()).filter(Boolean);rebuildLists()},e=>{console.error('listas',e);toast('Não consegui carregar as listas importadas.')});
+    db.collection('listasrows').onSnapshot(s=>{LPARTS=s.docs.map(d=>d.data()).filter(Boolean);rebuildLists()},e=>console.error('listasrows',e))}
+  else{LSIG='';rebuildLists()}}
+function rebuildLists(){if(!LMETA||!LPARTS)return;clearTimeout(lT);lT=setTimeout(()=>{try{
+    const sig=LMETA.map(L=>L.id+':'+L.n+':'+L.nome).sort().join('|')+'#'+LPARTS.map(v=>v.lista+'_'+v.part+':'+(v.rows||[]).length).sort().join('|');if(sig===LSIG)return;LSIG=sig;
+    LISTAS=LMETA.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));
     ROWS=ROWS.filter(r=>r[27]==='Receita Federal');
-    const add=[];for(const d of parts.docs){const v=d.data();const L=LISTAS.find(x=>x.id===v.lista);if(!L)continue;(v.rows||[]).forEach((o,i)=>add.push(listRow(o,L,v.part,i)))}
-    prep(add);ROWS=ROWS.concat(add);ROWIDX=null;PH=null;renderSources();apply();
-  }catch(e){console.error('listas',e&&e.stack||e);toast('Não consegui carregar as listas importadas.')}
-}
+    const add=[];for(const v of LPARTS){const L=LISTAS.find(x=>x.id===v.lista);if(!L)continue;(v.rows||[]).forEach((o,i)=>add.push(listRow(o,L,v.part,i)))}
+    prep(add);ROWS=ROWS.concat(add);ROWIDX=null;PH=null;renderSources();if(META)apply();else renderSegs();
+  }catch(e){console.error('listas',e&&e.stack||e)}},150)}
 function listRow(o,L,part,i){
   const tels=(o.tels||[]).filter(Boolean);
   const a=[`L${L.id}_${part}_${i}`,o.empresa||o.nome||'',o.empresa?'':'', '1','02','','',[],'',0,'',0,0,o.end||'','',o.obs||'',o.bairro||'','',tels,(o.email||'').toLowerCase(),o.nome?[[o.nome,'','']]:[],'','',tels.map(()=>1),0,tels.map(t=>'l'),o.cidade||L.cidade||'Sem cidade',L.nome,o.h||[],o.nl?1:0];
@@ -3074,7 +3099,7 @@ async function initDb(){
     let chg=Object.keys(m).length!==Object.keys(LEADS).length;if(!chg){for(const k in m){const o=LEADS[k];if(!o||o===m[k])continue;if(JSON.stringify(o)!==JSON.stringify(m[k])){chg=true;break}}}
     LEADS=m;if(!chg)return;clearTimeout(snT);snT=setTimeout(()=>{if(pickerOpen()){PICK_PEND=true;return}renderLeads();if($('v-busca').hidden){BUSCA_DIRTY=true;return}const f0=readF();if(f0.hideList||f0.naoLig||f0.ligDe||f0.ligAte||f0.lastRes)apply();else render()},250)},
     err=>{toast('A lista parou de sincronizar. Recarregue a página.')});
-  render();loadLists();
+  render();loadLists();pcfgInit();
 }
 
 $('cicNow').addEventListener('change',()=>{const v=$('cicNow').value;if(v==='__novo'){$('cicNew').hidden=false;$('cicNew').focus();return}$('cicNew').hidden=true;try{localStorage.setItem('p_cicNow',v)}catch(e){}syncCicBar();renderLeads()});
