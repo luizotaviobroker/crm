@@ -1373,6 +1373,7 @@ const trFmt=d=>d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d
 function trQuando(iso){const t=Date.parse(iso||'');if(!t)return '';const m=(Date.now()-t)/6e4;if(m<60)return 'há '+Math.max(1,Math.round(m))+' min';if(m<1440)return 'há '+Math.round(m/60)+' h';return new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
 async function trInit(){if(trCol||!db)return;try{trCol=db.collection('trafego');const c=await db.doc('config/meta').get();TRC=c&&c.exists?c.data():null}catch(e){console.error('meta cfg',e)}
   trCol.onSnapshot(s=>{const o={};s.forEach(d=>{o[d.id]=Object.assign({id:d.id},d.data())});TR=o;trBadge();if(!$('v-trafego').hidden)renderTraf();setTimeout(trFlush,1500)},e=>console.error('trafego',e));
+  if(location.hash==='#trafego'){go('trafego');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
   setTimeout(()=>trSync(true),4000);setInterval(()=>{if(!document.hidden)trSync(true)},15*6e4);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){trSync(true);trFlush()}})}
 function trBadge(){const n=Object.values(TR).filter(x=>x.st==='novo').length;document.querySelectorAll('[data-trcount]').forEach(b=>b.textContent=n?String(n):'')}
@@ -1443,7 +1444,7 @@ function trCfg(){const m=document.createElement('div');m.className='trcfg';const
   m.querySelector('#trSave').onclick=async()=>{const url=m.querySelector('#trU').value.trim(),key=m.querySelector('#trK').value.trim();
     if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){st('O endereço precisa começar com https://script.google.com/ e terminar em /exec.');return}if(!key){st('Falta a chave.');return}
     st('Testando…');const old=TRC;TRC={url,key};
-    try{const j=await trCall({acao:'teste'});await db.doc('config/meta').set({url,key});st(`Funcionando ✓ · Conjunto de dados: ${j.dataset||'?'} · Planilha: ${j.linhas||0} leads${j.semId?' · ATENÇÃO: a planilha não tem a coluna id do lead':''}`);trSync(false);trFlush()}
+    try{const j=await trCall({acao:'teste'});await db.doc('config/meta').set({url,key});st(`Funcionando ✓ · Meta: ${j.dataset||'?'} · Planilha: ${j.linhas||0} leads${j.semId?' · ATENÇÃO: a planilha não tem a coluna id do lead':''}${j.cabecalho?' · Colunas: '+j.cabecalho.join(', '):''}`);trSync(false);trFlush()}
     catch(e){TRC=old;st(e.message==='chave'?'A chave não confere com a do script.':'Erro: '+e.message)}}}
 
 // painel do dia da prospecção (ligações, falas, atividades, mensagens, lista do dia) vai para a página inicial
@@ -1672,8 +1673,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.57';
+const APP_VER='4.58';
 const VERSOES=[
+ ['4.58','04/12/2026','Leads Meta: o Apps Script cria o lead direto no CRM a cada 1 minuto e avisa no celular; tocar na notificação abre a área Leads Meta'],
  ['4.57','03/12/2026','Prospector sincroniza pelo Firebase em todos os aparelhos: cidades carregadas (Cuiabá, MT), pesquisas salvas, última pesquisa e listas importadas (ao vivo)'],
  ['4.56','02/12/2026','Nova área Leads Meta (tráfego pago): leads do formulário chegam da planilha, etapas Em atendimento/Qualificado/Não qualificado/Visita/Venda voltam para a Meta pela API de Conversões'],
  ['4.55','02/12/2026','Histórico de Obs. da Agenda não mostra mais as trocas de CIC'],
