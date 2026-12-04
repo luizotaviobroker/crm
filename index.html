@@ -1673,8 +1673,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.58';
+const APP_VER='4.59';
 const VERSOES=[
+ ['4.59','04/12/2026','Prospector: 16 setores novos de alto poder de compra (farmácias, postos, supermercados, locadoras, patrimônio imobiliário, mineração…) e pré-filtros em ordem alfabética'],
  ['4.58','04/12/2026','Leads Meta: o Apps Script cria o lead direto no CRM a cada 1 minuto e avisa no celular; tocar na notificação abre a área Leads Meta'],
  ['4.57','03/12/2026','Prospector sincroniza pelo Firebase em todos os aparelhos: cidades carregadas (Cuiabá, MT), pesquisas salvas, última pesquisa e listas importadas (ao vivo)'],
  ['4.56','02/12/2026','Nova área Leads Meta (tráfego pago): leads do formulário chegam da planilha, etapas Em atendimento/Qualificado/Não qualificado/Visita/Venda voltam para a Meta pela API de Conversões'],
@@ -2270,14 +2271,14 @@ const C={cnpj:0,razao:1,fant:2,tipo:3,sit:4,ini:5,cnae:6,sec:7,nat:8,cap:9,porte
 const SEGS=[
  ['Transporte de carga',['4930201','4930202','4930203','4930204']],
  ['Oficinas',['4520001','4520002','4520003','4520004','4520005','4520006','4520007']],
- ['Material de construção',['4744099','4744001','4744002','4744003','4744004','4744005','4744006','4742300']],
+ ['Material de construção',['4744099','4744001','4744002','4744003','4744004','4744005','4744006','4742300','4679699','4741500']],
  ['Elétrica, hidráulica e ar',['4321500','4322301','4322302','4322303']],
  ['Autopeças',['4530701','4530703','4530705']],
  ['Revenda de veículos',['4511101','4511102','4512901','4541203','4541206']],
  ['Construtoras',['4120400','4399199','4211101','4313400']],
  ['Engenharia e arquitetura',['7112000','7111100']],
  ['Restaurantes',['5611201','5611203','5611204','5611205']],
- ['Saúde',['8630501','8630502','8630503','8630504','8640202','8640205','8650004','8650003','8650002','7500100']],
+ ['Saúde',['8630501','8630502','8630503','8630504','8640202','8640205','8650004','8650003','8650002','7500100','8610101','8610102']],
  ['Advocacia',['6911701']],
  ['Agro: fazendeiros (soja, milho, algodão, gado)',["0111301", "0111302", "0111303", "0111399", "0112101", "0112102", "0112199", "0113000", "0114800", "0115600", "0116401", "0116402", "0116403", "0116499", "0119901", "0119902", "0119903", "0119904", "0119905", "0119906", "0119907", "0119908", "0119909", "0119999", "0121101", "0121102", "0122900", "0131800", "0132600", "0133401", "0133402", "0133403", "0133404", "0133405", "0133406", "0133407", "0133408", "0133409", "0133410", "0133411", "0133499", "0134200", "0135100", "0139301", "0139302", "0139303", "0139304", "0139305", "0139306", "0139399", "0141501", "0141502", "0142300", "0151201", "0151202", "0151203", "0152101", "0152102", "0152103", "0153901", "0153902", "0154700", "0155501", "0155502", "0155503", "0155504", "0155505", "0159801", "0159802", "0159804", "0159899", "0170900"]],
  ['Agro: serviços (colheita, pulverização, pós-colheita)',["0161001", "0161002", "0161003", "0161099", "0162801", "0162802", "0162803", "0162899", "0163600"]],
@@ -2287,6 +2288,23 @@ const SEGS=[
  ['Agro: veterinária e agronomia',['4644302','4771704','7500100','7490103','2122000']],
  ['Holdings (patrimônio familiar)',['6462000','6463800']],
  ['Contadores (parceiros)',['6920601','6920602']],
+ // dez/2026: setores com dono de alto poder de compra (sempre no FIM da lista: as pesquisas salvas guardam a posição)
+ ["Bebidas (distribuidoras)",["4723700", "4635401", "4635402", "4635403", "4635499"]],
+ ["Consultoria empresarial (PJ de executivos)",["7020400"]],
+ ["Farmácias e drogarias",["4771701", "4771702", "4771703", "4644301"]],
+ ["Financeiro: seguros, factoring e correspondentes",["6622300", "6491300", "6619399", "6619302"]],
+ ["Hotelaria e eventos",["5510801", "5510802", "8230001", "5620102"]],
+ ["Indústrias (móveis, metal, concreto, alimentos)",["3101200", "2511000", "2330301", "1066000", "1091102", "1813001"]],
+ ["Locadoras (veículos e máquinas)",["7711000", "7732201", "7739099", "7719599"]],
+ ["Lojas: móveis, eletro, informática e celulares",["4754701", "4754702", "4753900", "4751201", "4752100"]],
+ ["Lojas: moda, calçados, joias, óticas e cosméticos",["4781400", "4782201", "4783101", "4774100", "4772500"]],
+ ["Mineração (ouro e metais)",["0724301", "0724302", "0710301"]],
+ ["Patrimônio imobiliário (imóveis próprios)",["6810201", "6810202"]],
+ ["Postos de combustível e gás",["4731800", "4681801", "4681805", "4784900"]],
+ ["Segurança, limpeza e facilities",["8011101", "8020001", "8121400", "8111700"]],
+ ["Supermercados, atacados e açougues",["4711301", "4711302", "4712100", "4639701", "4691500", "4632001", "4722901"]],
+ ["Tecnologia e provedores de internet",["6110803", "6209100", "6204000", "6202300", "6201501"]],
+ ["Transporte de passageiros (fretamento e ônibus)",["4929901", "4929902", "4922101", "4922102"]],
 ];
 // nunca mostrar: corretores e imobiliárias (concorrência, não cliente)
 const NOCNAE=new Set(['6821801','6821802','6822600']);
@@ -2417,7 +2435,7 @@ function renderSegs(){
   if(BASE==='listas'){
     $('segs').innerHTML=`<span class="segl">Lista</span><button type="button" class="seg${!LISTA?' on':''}" data-lista="">Todas</button>`+LISTAS.map(L=>`<button type="button" class="seg${LISTA===L.nome?' on':''}" data-lista="${esc(L.nome)}">${esc(L.nome)} <small>${L.n}</small></button>`).join('')+(LISTAS.length?'':'<span class="segl" style="text-transform:none">Nenhuma lista ainda. Toque em “+ Importar lista”.</span>');
   }else{
-    $('segs').innerHTML=`<span class="segl">Pré-filtro</span>`+SEGS.map(([n],i)=>`<button type="button" class="seg${seg===i?' on':''}" data-i="${i}">${esc(n)}</button>`).join('')+`<button type="button" class="seg${seg===-1&&!state.cnaes.length?' on':''}" data-i="-1">Sem pré-filtro</button>`;
+    $('segs').innerHTML=`<span class="segl">Pré-filtro</span>`+SEGS.map(([n],i)=>[n,i]).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([n,i])=>`<button type="button" class="seg${seg===i?' on':''}" data-i="${i}">${esc(n)}</button>`).join('')+`<button type="button" class="seg${seg===-1&&!state.cnaes.length?' on':''}" data-i="-1">Sem pré-filtro</button>`;
   }
 }
 $('segs').addEventListener('click',e=>{const b=e.target.closest('.seg');if(!b)return;
