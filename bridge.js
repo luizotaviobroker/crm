@@ -45,8 +45,8 @@ function engine(name) {
     if (!cached || cached.v !== 2 || Date.now() - (cached.full || 0) > 3 * 864e5) { maxU = 0; e.full = Date.now(); }
     await new Promise(res => {
       let first = true; const done = () => { if (first) { first = false; res(); } };
-      // sem internet ou servidor lento: abre com a cópia do aparelho e continua tentando
-      if (e.map.size) setTimeout(done, 4000);
+      // abre na hora com a cópia do aparelho; o que mudou no servidor chega logo depois e atualiza a tela sozinho
+      if (e.map.size) done();
       onSnapshot(query(c, where('_u', '>', Timestamp.fromMillis(maxU))), s => {
         let ch = 0;
         s.docChanges().forEach(x => { if (x.type === 'removed') return; const v = x.doc.data(); if (!v._u) return; e.map.set(x.doc.id, plain(v)); ch++; });
