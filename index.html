@@ -1675,8 +1675,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.61';
+const APP_VER='4.62';
 const VERSOES=[
+ ['4.62','05/12/2026','Prospector: pesquisar por telefone funciona colando do WhatsApp (+55, traços, espaços)'],
  ['4.61','05/12/2026','Prospector: perfis de empresa em lista suspensa (ordem alfabética) no lugar da barra que rolava para os lados'],
  ['4.60','05/12/2026','App abre mais rápido ao voltar depois de um tempo: dados aparecem na hora com a cópia do aparelho; bibliotecas do Firebase e fontes ficam guardadas no celular'],
  ['4.59','04/12/2026','Prospector: 16 setores novos de alto poder de compra (farmácias, postos, supermercados, locadoras, patrimônio imobiliário, mineração…) e pré-filtros em ordem alfabética'],
@@ -2503,13 +2504,18 @@ function apply(){
   if(f.sit.some(s=>s!=='02')&&!EXTRA)loadExtra();
   const cn=new Set(f.cnaes),nat=new Set(f.nats),ex=new Set(f.ex),sit=new Set(f.sit),tipo=new Set(f.tipo),porte=new Set(f.porte),idade=new Set(f.idade);
   const capMin=f.capMin===''?null:+f.capMin,capMax=f.capMax===''?null:+f.capMax;
-  const words=norm(f.nome).split(/\s+/).filter(Boolean),bairro=norm(f.bairro.trim()),cep=f.cep.replace(/\D/g,'');
+  // pesquisa por telefone: aceita +55, espaços, traços e os caracteres invisíveis que o iPhone cola junto; compara pelos 8 últimos dígitos
+  let qd=(f.nome||'').replace(/\D/g,'');const isTel=qd.length>=8&&!/[a-z]/.test(norm(f.nome));if(isTel&&qd.startsWith('55')&&qd.length>=12)qd=qd.slice(2);const tail=qd.slice(-8);
+  const telHit=r=>(r[18]||[]).some(t=>String(t).replace(/\D/g,'').endsWith(tail));
+  const words=isTel?[]:norm(f.nome).split(/\s+/).filter(Boolean),bairro=norm(f.bairro.trim()),cep=f.cep.replace(/\D/g,'');
   const dFrom=f.dFrom.replace(/-/g,''),dTo=f.dTo.replace(/-/g,'');
   const out=[],seenT=new Set();const fOff=new Set(f.fonteOff||[]),cOff=new Set(f.cidOff||[]);
   for(const r of ROWS){
     const isRF=r[27]==='Receita Federal';
     if((f.base==='listas')===isRF)continue;
     if(!isRF&&f.lista&&r[27]!==f.lista)continue;
+    // telefone é busca exata: acha a empresa mesmo que os outros filtros (idade, porte, cidade…) a escondam
+    if(isTel){if(telHit(r))out.push({r,phones:r[C.tels].map((t,i)=>({t,s:r[C.selo][i],cel:isCel(t)})),email:r[C.email],dono:false});continue}
     if(isRF&&cOff.has(r[26]))continue;
     if(isRF){
     if(!sit.has(r[C.sit])||!tipo.has(r[C.tipo]))continue;
@@ -2525,6 +2531,7 @@ function apply(){
     if(f.bndes&&!((BND.get(r[0])||[])[1]))continue;
     if(f.govf&&(!(govEsV(GOV.get(r[0]),f.govEs)>0)||!String(r[C.nat]).startsWith('2')))continue;
     }
+    if(isTel&&!telHit(r))continue;
     if(words.length&&!words.every(w=>(r.txt||'').includes(w)))continue;
     if(bairro&&!norm(r[C.bairro]).includes(bairro))continue;
     if(f.temSocio&&!r[C.soc].length&&!ownerOf(r))continue;
@@ -2550,7 +2557,7 @@ function apply(){
   out.sort(s==='dono'?(a,b)=>(b.dono-a.dono)||(b.r[C.cap]-a.r[C.cap]):s==='cap'?(a,b)=>b.r[C.cap]-a.r[C.cap]:s==='old'?(a,b)=>a.r[C.ini].localeCompare(b.r[C.ini]):s==='bnd'?(a,b)=>((BND.get(b.r[0])||[0])[0]-(BND.get(a.r[0])||[0])[0])||(b.dono-a.dono):s==='gov'?(a,b)=>(govEsV(GOV.get(b.r[0]),f.govEs)-govEsV(GOV.get(a.r[0]),f.govEs))||(b.dono-a.dono):(a,b)=>b.r[C.ini].localeCompare(a.r[C.ini]));
   filtered=out;page=0;renderApplied(f);
   // busca por nome: avisa quantas empresas com esse nome os filtros esconderam
-  if(words.length){let all=0;const shown=new Set(out.map(o=>o.r[0]));for(const r of ROWS){if((f.base==='listas')===(r[27]==='Receita Federal'))continue;if(words.every(w=>(r.txt||'').includes(w)))all++}
+  if(words.length||isTel){let all=0;const shown=new Set(out.map(o=>o.r[0]));for(const r of ROWS){if((f.base==='listas')===(r[27]==='Receita Federal'))continue;if(isTel?telHit(r):words.every(w=>(r.txt||'').includes(w)))all++}
     const hid=all-shown.size;if(hid>0)$('applied').insertAdjacentHTML('beforeend',`<span class="hidn">+${hid} com “${esc(f.nome)}” escondida(s) pelos filtros (sem celular, filial, porte, situação…) <button type="button" class="lnk" data-tosoc="${esc(f.nome)}">ver todas em Sócios ›</button></span>`)}
   render();
 }
