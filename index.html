@@ -895,6 +895,12 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
 .kcol.shut:where(:not(#v-prosp *):not(#prospHome *)) .dot{margin:0}
 
 /* ===== Tráfego pago ===== */
+.trmode{margin:6px 0}
+#trList.trkb{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px;align-items:flex-start;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+#trList.trkb .kcol{flex:0 0 min(86vw,300px);scroll-snap-align:start}
+#trList.trkb .kbody{display:grid;gap:8px}
+#trList.trkb .trc{padding:10px 12px;gap:6px}
+.trk{cursor:grab}.trxb{border:0;background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:600;padding:2px 0;cursor:pointer;text-align:left}
 .trtop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .trtop h1 small{font-size:14px;color:var(--muted);font-weight:600}
 .trtools{display:flex;gap:8px;flex-wrap:wrap}
@@ -1029,6 +1035,7 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
       <div class="trtop"><h1>Leads do tráfego <small>Meta</small></h1>
         <div class="trtools"><button type="button" class="btn" id="trSync">↻ Buscar leads novos</button><button type="button" class="btn ghost" id="trCfgB">⚙ Conexão Meta</button></div></div>
       <p class="hint" id="trInfo"></p>
+      <div class="views trmode" role="group" aria-label="Visualização" id="trMode"></div>
       <div class="views trfil" role="group" aria-label="Etapa" id="trFil"></div>
       <input type="search" id="trQ" class="trq" placeholder="Pesquisar nome, telefone, campanha ou anúncio" autocomplete="off">
       <div id="trList"></div>
@@ -1369,7 +1376,9 @@ const TSTN={novo:'Novo',atend:'Em atendimento',qualif:'Qualificado',visita:'Visi
 const TEV={atend:'Em atendimento',qualif:'Qualificado',visita:'Visita agendada',venda:'Venda',desq:'Desqualificado'};
 const DESQ_MOT=['Curioso / sem interesse','Não lembra do cadastro','Número errado / não existe','Outra cidade','Outro','Sem renda ou crédito'];
 const D7=7*864e5-36e5;
-let TR={},trCol=null,TRC=null,trF='novo',trQ='',trBusy=false,trSyncing=false,trDq=null;
+let TR={},trCol=null,TRC=null,trF='novo',trQ='',trBusy=false,trSyncing=false,trDq=null,TRX=null,trMode=(()=>{try{return localStorage.getItem('tr_mode')||'kb'}catch(e){return 'kb'}})();
+const TRCOR={novo:'#2563eb',atend:'#f59e0b',qualif:'#16a34a',visita:'#0d9488',venda:'#7c3aed',desq:'#dc2626'};
+const trResp=(x,re)=>{const r=x.respostas||{};const k=Object.keys(r).find(k=>re.test(norm(k)));return k?String(r[k]):''};
 const trDig=t=>String(t||'').replace(/\D/g,'');
 function trCel(t){let d=trDig(t);if(d.length>=12&&d.startsWith('55'))d=d.slice(2);if(d.length===11||d.length===10)return d;return ''}
 const trFmt=d=>d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length===10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:d;
@@ -1391,10 +1400,10 @@ async function trSync(silent){if(trSyncing||!trCol)return;if(!TRC||!TRC.url){if(
   trSyncing=false;if(b)b.disabled=false}
 // muda a etapa: grava o histórico e manda o evento para a Meta
 async function trSet(id,st,obs,mot){const L=TR[id];if(!L)return;const now=new Date().toISOString();const h=(L.hist||[]).slice();
-  h.push({t:now,st,obs:obs||'',mot:mot||'',env:TEV[st]?0:1});const N=Object.assign({},L,{st,hist:h});if(obs)N.obs=obs;delete N.id;TR[id]=Object.assign({id},N);
+  h.push({t:now,st,obs:obs||'',mot:mot||'',env:TEV[st]?0:1});if(TRX===id)TRX=null;const N=Object.assign({},L,{st,hist:h});if(obs)N.obs=obs;delete N.id;TR[id]=Object.assign({id},N);
   renderTraf();trBadge();try{await trCol.doc(id).set(N)}catch(e){toast('Não salvou. Confira a internet.');return}trFlush()}
 // envia o que estiver pendente (só até 7 dias depois da mudança — regra da Meta); serve para qualquer aparelho
-async function trFlush(){if(trBusy||!TRC||!TRC.url||!trCol)return;trBusy=true;
+async function trFlush(){if(trBusy||!TRC||!TRC.url||!trCol||!TRC.capiAuto)return;trBusy=true;
   try{const now=Date.now(),evs=[],touch={};
     for(const L of Object.values(TR)){(L.hist||[]).forEach((h,i)=>{if(h.env!==0)return;const t=Date.parse(h.t);if(!TEV[h.st])return;
       if(!t||now-t>D7){(touch[L.id]=touch[L.id]||{})[i]=-1;return}
@@ -1406,17 +1415,27 @@ async function trFlush(){if(trBusy||!TRC||!TRC.url||!trCol)return;trBusy=true;
       const N=Object.assign({},L,{hist:h});delete N.id;TR[id]=Object.assign({id},N);await trCol.doc(id).set(N).catch(()=>{})}
     if(Object.keys(touch).length&&!$('v-trafego').hidden)renderTraf()}
   catch(e){console.error(e)}trBusy=false}
-function trMetaTag(h){if(!TEV[h.st])return '';if(h.env===1)return '<span class="trmeta ok" title="A Meta recebeu">Meta ✓</span>';if(h.env===-1)return '<span class="trmeta x" title="Passou de 7 dias sem enviar — a Meta não aceita mais">não enviado</span>';return `<span class="trmeta pend" title="${esc(h.erro||'Aguardando envio')}">${h.erro?'erro no envio':'enviando…'}</span>`}
+function trMetaTag(h){if(!TEV[h.st]||!TRC||!TRC.capiAuto)return '';if(h.env===1)return '<span class="trmeta ok" title="A Meta recebeu">Meta ✓</span>';if(h.env===-1)return '<span class="trmeta x" title="Passou de 7 dias sem enviar — a Meta não aceita mais">não enviado</span>';return `<span class="trmeta pend" title="${esc(h.erro||'Aguardando envio')}">${h.erro?'erro no envio':'enviando…'}</span>`}
 function renderTraf(){const box=$('trList');if(!box)return;const all=Object.values(TR);
   const cnt={};all.forEach(x=>cnt[x.st]=(cnt[x.st]||0)+1);
   $('trFil').innerHTML=TST.map(([k,n])=>`<button type="button" data-trf="${k}" aria-pressed="${trF===k}">${n}<b>${cnt[k]||0}</b></button>`).join('')+`<button type="button" data-trf="todos" aria-pressed="${trF==='todos'}">Todos<b>${all.length}</b></button>`;
-  const q=norm(trQ);let L=all.filter(x=>(trF==='todos'||x.st===trF)&&(!q||norm([x.nome,x.email,x.campanha,x.anuncio,x.conjunto,x.formulario].join(' ')).includes(q)||(trDig(q)&&trDig(x.tel).includes(trDig(q)))));
+  $('trFil').hidden=trMode==='kb';$('trMode').innerHTML=`<button type="button" data-trmode="kb" aria-pressed="${trMode==='kb'}">Quadro</button><button type="button" data-trmode="lista" aria-pressed="${trMode==='lista'}">Lista</button>`;
+  const q=norm(trQ);let L=all.filter(x=>(trMode==='kb'||trF==='todos'||x.st===trF)&&(!q||norm([x.nome,x.email,x.campanha,x.anuncio,x.conjunto,x.formulario].join(' ')).includes(q)||(trDig(q)&&trDig(x.tel).includes(trDig(q)))));
   L.sort((a,b)=>Date.parse(b.criado||b.rec||0)-Date.parse(a.criado||a.rec||0));
   $('trInfo').textContent=!TRC||!TRC.url?'Ainda não conectado. Toque em "⚙ Conexão Meta" para ligar a planilha e a API de Conversões.':`Conectado · a planilha é lida sozinha a cada 15 min com o app aberto · ${all.length} leads no total`;
-  box.innerHTML=L.length?L.map(trCard).join(''):`<div class="empty">${all.length?'Nenhum lead nesta etapa.':'Nenhum lead do tráfego ainda.'}</div>`}
-function trCard(x){const cel=trCel(x.tel),r=x.respostas||{};const rk=Object.keys(r).filter(k=>String(r[k]).trim());
+  if(trMode==='kb'){box.className='kanban trkb';box.innerHTML=TST.map(([k,n])=>{const c=L.filter(x=>(x.st||'novo')===k);
+      return `<div class="kcol" data-trcol="${k}"><header style="border-top:4px solid ${TRCOR[k]}"><span class="knm">${n}</span><span class="cnt">${c.length}</span></header><div class="kbody">${c.map(x=>trCard(x,true)).join('')||'<div class="hint" style="padding:6px">—</div>'}</div></div>`}).join('');return}
+  box.className='';box.innerHTML=L.length?L.map(x=>trCard(x)).join(''):`<div class="empty">${all.length?'Nenhum lead nesta etapa.':'Nenhum lead do tráfego ainda.'}</div>`}
+function trCard(x,kb){const cel=trCel(x.tel),r=x.respostas||{};const rk=Object.keys(r).filter(k=>String(r[k]).trim());
   const hist=(x.hist||[]).slice().reverse();
-  return `<article class="trc st-${esc(x.st)}" data-trid="${esc(x.id)}">
+  if(kb&&TRX!==x.id){const obj=trResp(x,/objetivo/),dia=trResp(x,/melhor_dia|melhor dia|dia para visita/);
+    return `<article class="trc trk st-${esc(x.st)}" data-trid="${esc(x.id)}" draggable="true">
+    <div class="trh"><b>${esc(x.nome||'(sem nome)')}</b><span class="trwhen">${esc(trQuando(x.criado))}</span></div>
+    ${cel?`<div class="trtel"><span class="mono">${trFmt(cel)}</span><a class="btn sm wa" href="https://wa.me/55${cel}" target="_blank" rel="noopener">WhatsApp</a></div>`:''}
+    ${obj||dia?`<div class="trsub">${obj?'🎯 '+esc(obj):''}${obj&&dia?' · ':''}${dia?'📅 '+esc(dia):''}</div>`:''}
+    ${x.obs?`<div class="trsub">📝 ${esc(x.obs)}</div>`:''}
+    <button type="button" class="lnk trxb" data-trx>Abrir · mudar etapa</button></article>`}
+  return `<article class="trc st-${esc(x.st)}" data-trid="${esc(x.id)}"${kb?' draggable="true"':''}>${kb?'<button type="button" class="lnk trxb" data-trx style="justify-self:end">Fechar ✕</button>':''}
   <div class="trh"><b>${esc(x.nome||'(sem nome)')}</b><button type="button" class="btn sm ghost cpn" data-cpn="${esc(x.nome||'')}">Copiar</button><span class="trwhen" title="Quando o lead se cadastrou">${esc(trQuando(x.criado))}</span></div>
   <div class="trsub">${[x.campanha,x.conjunto,x.anuncio].filter(Boolean).map(esc).join(' · ')}${x.formulario?' · Form: '+esc(x.formulario):''}${x.plataforma?' · '+esc(x.plataforma==='ig'?'Instagram':x.plataforma==='fb'?'Facebook':x.plataforma):''}</div>
   <div class="trtel">${cel?`<span class="mono">${trFmt(cel)}</span><a class="btn sm wa" href="https://wa.me/55${cel}" target="_blank" rel="noopener">WhatsApp</a>`:`<span class="hint">${esc(x.tel||'sem telefone')}</span>`}${x.email?`<span class="hint" style="overflow-wrap:anywhere">${esc(x.email)}</span>`:''}</div>
@@ -1428,13 +1447,20 @@ function trCard(x){const cel=trCel(x.tel),r=x.respostas||{};const rk=Object.keys
 </article>`}
 document.addEventListener('click',e=>{const t=e.target;
   const f=t.closest('[data-trf]');if(f){trF=f.dataset.trf;renderTraf();return}
+  const md=t.closest('[data-trmode]');if(md){trMode=md.dataset.trmode;try{localStorage.setItem('tr_mode',trMode)}catch(_){}TRX=null;renderTraf();return}
   if(t.closest('#trSync')){trSync(false);return}
   if(t.closest('#trCfgB')){trCfg();return}
   const card=t.closest('.trc');if(!card)return;const id=card.dataset.trid;
+  if(t.closest('[data-trx]')){TRX=TRX===id?null:id;trDq=null;renderTraf();return}
   const b=t.closest('[data-trst]');if(b){const st=b.dataset.trst;if(TR[id]&&TR[id].st===st)return;if(st==='desq'){trDq=id;renderTraf();return}const o=card.querySelector('[data-trobs]');trSet(id,st,o?o.value.trim():'');return}
   if(t.closest('[data-trdqx]')){trDq=null;renderTraf();return}
   if(t.closest('[data-trdqok]')){const m=card.querySelector('[data-trmot]').value;if(!m){toast('Escolha o motivo.');return}const o=card.querySelector('[data-trobs]');trDq=null;trSet(id,'desq',o?o.value.trim():'',m);return}});
 document.addEventListener('input',e=>{if(e.target.id==='trQ'){trQ=e.target.value;renderTraf()}});
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.trkb .trc');if(!c)return;e.dataTransfer.setData('text/tr',c.dataset.trid);e.dataTransfer.effectAllowed='move'});
+document.addEventListener('dragover',e=>{const col=e.target.closest&&e.target.closest('[data-trcol]');if(!col||![...e.dataTransfer.types].includes('text/tr'))return;e.preventDefault();document.querySelectorAll('[data-trcol].over').forEach(x=>x!==col&&x.classList.remove('over'));col.classList.add('over')});
+document.addEventListener('dragleave',e=>{const col=e.target.closest&&e.target.closest('[data-trcol]');if(col&&!col.contains(e.relatedTarget))col.classList.remove('over')});
+document.addEventListener('drop',e=>{const col=e.target.closest&&e.target.closest('[data-trcol]');if(!col)return;const id=e.dataTransfer.getData('text/tr');if(!id)return;e.preventDefault();col.classList.remove('over');
+  const st=col.dataset.trcol;if(!TR[id]||TR[id].st===st||st==='novo')return;if(st==='desq'){trDq=id;TRX=id;renderTraf();return}trSet(id,st,'')});
 function trCfg(){const m=document.createElement('div');m.className='trcfg';const c=TRC||{};
   m.innerHTML=`<div><b style="font-size:17px">Conexão com a Meta</b>
   <p class="hint" style="margin:0">Cole aqui o endereço e a chave do Apps Script "CRM Ginco – Meta". O token da Meta fica guardado só lá, nunca no CRM.</p>
@@ -1676,8 +1702,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.63';
+const APP_VER='4.64';
 const VERSOES=[
+ ['4.64','05/12/2026','Leads Meta em quadro Kanban (Novo, Em atendimento, Qualificado, Visita, Venda, Não qualificado): arrastar no computador, Abrir para mudar etapa no celular; envio automático para a Meta desligado'],
  ['4.63','05/12/2026','Resumo · Não atenderam: campo de pesquisa (nome, empresa ou telefone) e botão Enviar ao CRM com origem disparo no WhatsApp'],
  ['4.62','05/12/2026','Prospector: pesquisar por telefone funciona colando do WhatsApp (+55, traços, espaços)'],
  ['4.61','05/12/2026','Prospector: perfis de empresa em lista suspensa (ordem alfabética) no lugar da barra que rolava para os lados'],
