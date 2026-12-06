@@ -1311,6 +1311,7 @@ const DEFAULT_COLS=[
 const ETAPAS_ATIVAS=['Demandas','Agendou','Visitou','Foi na área/maquete','Proposta'];
 const PEND=['Visitou','Foi na área/maquete','Proposta'];
 let COLS=JSON.parse(JSON.stringify(DEFAULT_COLS)).filter(c=>c.id!=='previsao');
+{const ec=COLS.find(c=>c.id==='etapa');if(ec&&!ec.options.some(o=>o.v==='Em contato'))ec.options.splice(1,0,{v:'Em contato',c:'#f59e0b'})}
 let PCALLS=[];
 let CLI={}, db=null, col=null, cfgRef=null;
 let view='kanban', filters={}, sortCol=null, sortDir=1, month=new Date(), calMonth=new Date(), selDay=null;
@@ -1372,6 +1373,9 @@ function go(v){if(v==='prosp')v='p-busca';if(v==='metricas')v='inicio';if(v==='t
   if(v==='inicio')mountProspHome();
   try{localStorage.setItem('crm_view',navV)}catch(e){}window.scrollTo(0,0);if(!pv)renderAll()}
 let WORK_AREA='main';
+// etapas que só existem no quadro Leads Meta (no Meu trabalho ficam escondidas, a menos que algum cliente esteja nelas)
+const META_ONLY=['Em contato'];
+const etapaOpsFor=(rows,meta)=>colById('etapa').options.filter(o=>meta||!META_ONLY.includes(o.v)||rows.some(c=>c.etapa===o.v));
 
 // ===================== TRÁFEGO PAGO (Meta Lead Ads) =====================
 // Leads chegam da planilha do gestor (via Apps Script do Luiz). Cada mudança de etapa volta para a Meta pela API de Conversões
@@ -1684,7 +1688,7 @@ function renderTrabalho(){
     const head=`<thead><tr><th class="c-nome"><button class="sorth" type="button" data-sort="nome">Cliente${arr('nome')}</button></th>${cols.map(c=>CMIN.has(c.id)?`<th data-colid="${c.id}" class="thmin"><button class="cmin" type="button" data-cmin="${c.id}" title="Expandir a coluna ${esc(c.label)}">${esc(c.label.slice(0,4))}…</button></th>`:`<th data-colid="${c.id}" title="Arraste para mudar a coluna de lugar"><span class="thgrip" aria-hidden="true">⋮⋮</span><button class="sorth" type="button" data-sort="${c.id}">${esc(c.label)}${arr(c.id)}</button><button class="cmin" type="button" data-cmin="${c.id}" title="Encolher a coluna" aria-label="Encolher a coluna ${esc(c.label)}">‹</button></th>`).join('')}<th><button class="addcol" type="button" id="addColTh">+ Adicionar coluna</button></th></tr></thead>`;
     const MAX=200;const rowHtml=c=>`<tr><td class="c-nome" style="border-left-color:${optColor(colById('etapa'),c.etapa)}"><div class="nmcell"><button class="open" type="button" data-open="${c.id}">${esc(c.nome)}</button></div></td>${cols.map(cd=>cellHtml(c,cd)).join('')}<td></td></tr>`;
     // agrupado por etapa, cada grupo abre e fecha (fica salvo)
-    const et=colById('etapa'),ops=et.options.map(o=>o.v),grp=ops.map(v=>({v,c:et.options.find(o=>o.v===v).c,rs:rows.filter(c=>c.etapa===v)}));
+    const et=colById('etapa'),ops=etapaOpsFor(rows,WORK_AREA==='meta').map(o=>o.v),grp=ops.map(v=>({v,c:et.options.find(o=>o.v===v).c,rs:rows.filter(c=>c.etapa===v)}));
     const sem=rows.filter(c=>!ops.includes(c.etapa));if(sem.length)grp.push({v:'Sem etapa',c:'#c4c4c4',rs:sem});
     let shown=0;const body=grp.filter(g=>g.rs.length).map(g=>{const shut=!!TCLOSE[g.v];
       const h=`<tr class="tgrp${shut?' shut':''}"><td class="c-nome" style="border-left-color:${g.c}"><button type="button" class="tgtog" data-tgrp="${esc(g.v)}" aria-expanded="${!shut}"><span class="tgar">${shut?'▸':'▾'}</span><i class="dot" style="--pc:${g.c}"></i>${esc(g.v)}<span class="cnt">${g.rs.length}</span></button></td><td colspan="${cols.length+1}" class="tgfill" data-tgrp="${esc(g.v)}"></td></tr>`;
@@ -1694,7 +1698,7 @@ function renderTrabalho(){
     $('grid').innerHTML=head+'<tbody>'+(body||`<tr><td class="c-nome" colspan="${cols.length+2}"><div class="empty" style="margin:10px">Nenhum cliente com esses filtros.</div></td></tr>`)+'</tbody>';
   }else{
     const et=colById('etapa');
-    $('kanban').innerHTML=et.options.map(o=>{let cs=rows.filter(c=>c.etapa===o.v);const so=KSORT[o.v],shut=!!KCLOSE[o.v];
+    $('kanban').innerHTML=etapaOpsFor(rows,WORK_AREA==='meta').map(o=>{let cs=rows.filter(c=>c.etapa===o.v);const so=KSORT[o.v],shut=!!KCLOSE[o.v];
     if(so){const big=so==='asc'?'9999':'0000';cs=cs.slice().sort((a,b)=>{const x=a.proximo||big,y=b.proximo||big;return so==='asc'?(x<y?-1:x>y?1:0):(x<y?1:x>y?-1:0)})}
     return `<div class="kcol${shut?' shut':''}" data-col="${esc(o.v)}"><header style="--pc:${o.c}"><button type="button" class="ktog" data-ktog="${esc(o.v)}" title="${shut?'Abrir':'Fechar'} coluna" aria-expanded="${!shut}"><i class="dot"></i><span class="knm">${esc(o.v)}</span><span class="cnt">${cs.length}</span></button>${shut?'':`<button type="button" class="ksort${so?' on':''}" data-ksort="${esc(o.v)}" title="Ordenar por data do próximo contato">Data ${so==='asc'?SVG_UP:so==='desc'?SVG_DN:SVG_UD}</button>`}</header>${shut?'':`<div class="kbody">${cs.slice(0,150).map(kcard).join('')}${cs.length>150?`<div class="hint">+${cs.length-150} — filtre para ver</div>`:''}</div>`}</div>`}).join('');
   }
@@ -1722,8 +1726,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.66';
+const APP_VER='4.67';
 const VERSOES=[
+ ['4.67','06/12/2026','Leads Meta: nova etapa Em contato depois de Demandas (só aparece no quadro Meta)'],
  ['4.66','05/12/2026','Leads Meta entram com origem Tráfego pago (e os que vieram em branco foram corrigidos)'],
  ['4.65','05/12/2026','Leads Meta viram cartões do CRM (mesma ficha do Meu trabalho: comentários, agenda, CIC) num quadro próprio; aparecem na Agenda; o Meu trabalho não mistura esses leads'],
  ['4.64','05/12/2026','Leads Meta em quadro Kanban (Novo, Em atendimento, Qualificado, Visita, Venda, Não qualificado): arrastar no computador, Abrir para mudar etapa no celular; envio automático para a Meta desligado'],
@@ -2036,7 +2041,7 @@ function openDrawer(id,tab){if(id!==window.__lastDr){NXEDIT=false;NXDONE=null;wi
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='dMore')window.__drMore=e.target.open},true);
 function fieldEditor(c,cd){
   const v=getV(c,cd.id);
-  if(cd.type==='status')return `<select data-fe="${cd.id}"><option value="">—</option>${(cd.options||[]).map(o=>`<option ${o.v===v?'selected':''}>${esc(o.v)}</option>`).join('')}</select>`;
+  if(cd.type==='status')return `<select data-fe="${cd.id}"><option value="">—</option>${(cd.options||[]).filter(o=>cd.id!=='etapa'||c.area==='meta'||!META_ONLY.includes(o.v)||o.v===v).map(o=>`<option ${o.v===v?'selected':''}>${esc(o.v)}</option>`).join('')}</select>`;
   if(cd.type==='tags'){const cur=v||[];return `<div class="row">${cur.map(x=>`<span class="chip">${esc(x)}<button type="button" data-untag="${cd.id}|${esc(x)}" aria-label="Remover">×</button></span>`).join('')}<select data-addtag="${cd.id}" style="width:auto;min-width:160px"><option value="">+ Adicionar…</option>${(cd.options||[]).filter(o=>!cur.includes(o.v)).map(o=>`<option>${esc(o.v)}</option>`).join('')}</select></div>`}
   if(cd.type==='textolongo')return `<textarea data-fe="${cd.id}">${esc(v||'')}</textarea>`;
   if(cd.type==='atendcount')return `<b>${nAtend(c)}</b> <span class="hint">registrados abaixo</span>`;
@@ -2264,6 +2269,7 @@ async function init(){
   cfgRef.onSnapshot(s=>{const d=s.exists&&s.data();if(d&&Array.isArray(d.cols)){const saved=JSON.parse(JSON.stringify(d.cols));
       // garante colunas padrão novas
       const kept=saved.filter(c=>c.id!=='empresa');DEFAULT_COLS.forEach((dc,i)=>{if(!kept.some(c=>c.id===dc.id))kept.splice(Math.min(i,kept.length),0,JSON.parse(JSON.stringify(dc)))});
+      {const ec=kept.find(c=>c.id==='etapa');if(ec&&Array.isArray(ec.options)&&!ec.options.some(o=>o.v==='Em contato'))ec.options.splice(1,0,{v:'Em contato',c:'#f59e0b'})}
       const op=kept.find(c=>c.id==='origem');if(op){op.options=op.options.filter(o=>o.v!=='Prospecção VG');op.options=op.options.filter(o=>o.v!=='Tráfego Meta');if(!op.options.some(o=>/trafego/.test(norm(o.v))))op.options.push({v:'Tráfego pago',c:'#2563eb'});if(!op.options.some(o=>o.v==='Prospecção'))op.options.push({v:'Prospecção',c:'#225091'})}const cc=kept.find(c=>c.id==='cic');if(cc){cc.options=cc.options||[];let add=false;for(const nv of ['João Gabriel Oshiro','Thiago Muniz'])if(!cc.options.some(o=>o.v===nv)){cc.options.push({v:nv,c:PAL[cc.options.length%PAL.length]});add=true}COLS=kept.filter(c=>c.id!=='previsao');if(add)saveCfg()}sortOpts(kept);
       COLS=kept.filter(c=>c.id!=='previsao');renderAll()}},()=>{});
   col.onSnapshot(s=>{const m={};for(const d of s.docs){const v=d.data();if(v)m[d.id]=JSON.parse(JSON.stringify(v))}
