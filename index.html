@@ -1394,13 +1394,16 @@ async function trInit(){if(trCol||!db)return;try{trCol=db.collection('trafego');
   setTimeout(()=>trSync(true),4000);setInterval(()=>{if(!document.hidden)trSync(true)},15*6e4);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){trSync(true);trFlush()}})}
 // lead da planilha → cartão do CRM (mesma ficha do Meu trabalho: comentários, agenda, CIC…), marcado area:'meta'
-function trConvert(){if(!col||!window.__cliReady)return;const now=new Date().toISOString();const ec=COLS.find(c=>c.id==='etapa');const first=ec&&ec.options&&ec.options[0]?ec.options[0].v:'';
+// origem dos leads da Meta: usa a opção "Tráfego pago" que já existe na lista (seja como for escrita)
+function trOrigem(){const oc=COLS.find(c=>c.id==='origem');const o=oc&&(oc.options||[]).find(o=>/trafego/.test(norm(o.v)));return o?o.v:'Tráfego pago'}
+function trConvert(){if(!col||!window.__cliReady)return;
+  for(const c of Object.values(CLI))if(c.area==='meta'&&(!c.origem||c.origem==='Tráfego Meta')){const N=Object.assign({},c,{origem:trOrigem()});save(N)}const now=new Date().toISOString();const ec=COLS.find(c=>c.id==='etapa');const first=ec&&ec.options&&ec.options[0]?ec.options[0].v:'';
   for(const x of Object.values(TR)){const id='m'+x.id;if(x.cli||CLI[id]){if(!x.cli&&trCol){const N=Object.assign({},x,{cli:id});delete N.id;TR[x.id]=Object.assign({id:x.id},N);trCol.doc(x.id).set(N).catch(()=>{})}continue}
     const obj=trResp(x,/objetivo/),dia=trResp(x,/melhor_dia|melhor dia|dia para visita/);
     const outras=Object.entries(x.respostas||{}).filter(([k,v])=>String(v).trim()&&!/objetivo|melhor.dia|dia.para.visita|status/.test(norm(k))).map(([k,v])=>k+': '+v);
     const obs=[obj?'Objetivo: '+obj:'',dia?'Melhor dia para visita: '+dia:'',x.email?'E-mail: '+x.email:'',x.anuncio?'Anúncio: '+x.anuncio:'',x.conjunto?'Conjunto: '+x.conjunto:'',x.campanha?'Campanha: '+x.campanha:'',x.formulario?'Formulário: '+x.formulario:''].concat(outras).filter(Boolean).join('\n');
     const t=x.criado||x.rec||now;
-    const c={id,cnpj:'',nome:x.nome||'(sem nome)',cel:trCel(x.tel)||trDig(x.tel),empresa:'',etapa:first,proximo:'',proxH:'',proxTipo:'fup',perfil:'',prioridade:'',emp:[],origem:'Tráfego Meta',cic:'',tags:[],obs,custom:{},valor:'',previsao:'',
+    const c={id,cnpj:'',nome:x.nome||'(sem nome)',cel:trCel(x.tel)||trDig(x.tel),empresa:'',etapa:first,proximo:'',proxH:'',proxTipo:'fup',perfil:'',prioridade:'',emp:[],origem:trOrigem(),cic:'',tags:[],obs,custom:{},valor:'',previsao:'',
       updates:[{t,tipo:'comentario',txt:'Lead do formulário da Meta'+(x.anuncio?' (anúncio: '+x.anuncio+')':'')+'.'}],log:[{t,etapa:first}],criado:t,upd:now,fonte:'Tráfego Meta',area:'meta',email:x.email||''};
     save(c);const N=Object.assign({},x,{cli:id});delete N.id;TR[x.id]=Object.assign({id:x.id},N);if(trCol)trCol.doc(x.id).set(N).catch(()=>{})}
   trBadge()}
@@ -1719,8 +1722,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.65';
+const APP_VER='4.66';
 const VERSOES=[
+ ['4.66','05/12/2026','Leads Meta entram com origem Tráfego pago (e os que vieram em branco foram corrigidos)'],
  ['4.65','05/12/2026','Leads Meta viram cartões do CRM (mesma ficha do Meu trabalho: comentários, agenda, CIC) num quadro próprio; aparecem na Agenda; o Meu trabalho não mistura esses leads'],
  ['4.64','05/12/2026','Leads Meta em quadro Kanban (Novo, Em atendimento, Qualificado, Visita, Venda, Não qualificado): arrastar no computador, Abrir para mudar etapa no celular; envio automático para a Meta desligado'],
  ['4.63','05/12/2026','Resumo · Não atenderam: campo de pesquisa (nome, empresa ou telefone) e botão Enviar ao CRM com origem disparo no WhatsApp'],
@@ -2260,7 +2264,7 @@ async function init(){
   cfgRef.onSnapshot(s=>{const d=s.exists&&s.data();if(d&&Array.isArray(d.cols)){const saved=JSON.parse(JSON.stringify(d.cols));
       // garante colunas padrão novas
       const kept=saved.filter(c=>c.id!=='empresa');DEFAULT_COLS.forEach((dc,i)=>{if(!kept.some(c=>c.id===dc.id))kept.splice(Math.min(i,kept.length),0,JSON.parse(JSON.stringify(dc)))});
-      const op=kept.find(c=>c.id==='origem');if(op){op.options=op.options.filter(o=>o.v!=='Prospecção VG');if(!op.options.some(o=>o.v==='Tráfego Meta'))op.options.push({v:'Tráfego Meta',c:'#2563eb'});if(!op.options.some(o=>o.v==='Prospecção'))op.options.push({v:'Prospecção',c:'#225091'})}const cc=kept.find(c=>c.id==='cic');if(cc){cc.options=cc.options||[];let add=false;for(const nv of ['João Gabriel Oshiro','Thiago Muniz'])if(!cc.options.some(o=>o.v===nv)){cc.options.push({v:nv,c:PAL[cc.options.length%PAL.length]});add=true}COLS=kept.filter(c=>c.id!=='previsao');if(add)saveCfg()}sortOpts(kept);
+      const op=kept.find(c=>c.id==='origem');if(op){op.options=op.options.filter(o=>o.v!=='Prospecção VG');op.options=op.options.filter(o=>o.v!=='Tráfego Meta');if(!op.options.some(o=>/trafego/.test(norm(o.v))))op.options.push({v:'Tráfego pago',c:'#2563eb'});if(!op.options.some(o=>o.v==='Prospecção'))op.options.push({v:'Prospecção',c:'#225091'})}const cc=kept.find(c=>c.id==='cic');if(cc){cc.options=cc.options||[];let add=false;for(const nv of ['João Gabriel Oshiro','Thiago Muniz'])if(!cc.options.some(o=>o.v===nv)){cc.options.push({v:nv,c:PAL[cc.options.length%PAL.length]});add=true}COLS=kept.filter(c=>c.id!=='previsao');if(add)saveCfg()}sortOpts(kept);
       COLS=kept.filter(c=>c.id!=='previsao');renderAll()}},()=>{});
   col.onSnapshot(s=>{const m={};for(const d of s.docs){const v=d.data();if(v)m[d.id]=JSON.parse(JSON.stringify(v))}
       // preserva edições locais ainda não confirmadas
