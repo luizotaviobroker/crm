@@ -851,7 +851,7 @@ nav.side .foot .verb:hover{text-decoration-color:currentColor}
 @media (max-width:600px){#v-trabalho.qopen .mtitle{display:none}}
 .kanban:where(:not(#v-prosp *):not(#prospHome *)){overscroll-behavior-x:contain}.kcol:where(:not(#v-prosp *):not(#prospHome *)) .kbody{overscroll-behavior-x:auto;overscroll-behavior-y:none}.dpanel,.dright .feed{overscroll-behavior:contain}
 html,body{overscroll-behavior-y:none}
-.naoh{margin:10px 0 6px;font-size:15px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
+.naoh{margin:10px 0 6px;font-size:15px}.naonum{margin-bottom:4px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
 .fdbox{display:grid;gap:8px;padding:10px;border:1px dashed var(--accent);border-radius:10px;margin-top:6px}.fdbox[hidden]{display:none}.fdbox input[type=date],.fdbox input[type=time]{width:auto}
 .act .top .hora{flex:0 0 auto;border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:800;font-size:15px;border-radius:8px;padding:2px 9px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .listq{margin:0 0 10px}.listq input{width:100%;font-size:16px;padding:12px 14px;border-radius:12px}
@@ -1726,8 +1726,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.67';
+const APP_VER='4.68';
 const VERSOES=[
+ ['4.68','07/12/2026','Não atenderam: mostra todos os celulares do contato, cada um com seu WhatsApp; cada número enviado conta como disparo; só vai para Mensagem enviada quando todos receberam'],
  ['4.67','06/12/2026','Leads Meta: nova etapa Em contato depois de Demandas (só aparece no quadro Meta)'],
  ['4.66','05/12/2026','Leads Meta entram com origem Tráfego pago (e os que vieram em branco foram corrigidos)'],
  ['4.65','05/12/2026','Leads Meta viram cartões do CRM (mesma ficha do Meu trabalho: comentários, agenda, CIC) num quadro próprio; aparecem na Agenda; o Meu trabalho não mistura esses leads'],
@@ -3218,8 +3219,18 @@ function naoItems(){if(!RS.from)rsSet(0);const from=RS.from,to=RS.to;
 // "não atendeu": marcado agora na lista (ainda sem salvar) ou o último resultado salvo
 function naoH(L){if(inList(L))return L.status==='nao'?{s:'nao',t:L.statusT||L.upd||new Date().toISOString()}:null;const h=L.hist&&L.hist[L.hist.length-1];return h&&h.s==='nao'?h:null}
 const dispLast=L=>{const a=Array.isArray(L.disp)?L.disp:[];return a.length?new Date(a[a.length-1]).toLocaleDateString('sv'):''};
-const dispAfter=L=>{const h=naoH(L)||L.hist[L.hist.length-1];if(!h)return false;return !!dispLast(L)&&dispLast(L)>=new Date(h.t).toLocaleDateString('sv')};
-function naoCel(L){const c=(L.tels||[]).find(x=>x.cel&&x.s!=='c');return c?c.t:''}
+// todos os celulares do contato (empresas com 2 números recebem disparo nos 2); sem celular, usa o primeiro número
+function naoCels(L){const out=[];for(const x of (L.tels||[])){const d=String(x.t||x).replace(/\D/g,'');if(x.cel&&x.s!=='c'&&d&&!out.includes(d))out.push(d)}if(!out.length){const f=(L.tels||[])[0];const d=f?String(f.t||f).replace(/\D/g,''):'';if(d)out.push(d)}return out}
+function naoCel(L){return naoCels(L)[0]||''}
+// todos os números do contato para mostrar (celulares + fixos; fixo pode ter WhatsApp Business). Contador fica de fora.
+function naoNums(L){const out=[];for(const x of (L.tels||[])){const d=String(x.t||x).replace(/\D/g,'');if(d&&x.s!=='c'&&!out.some(o=>o.n===d))out.push({n:d,cel:!!x.cel})}const cs=naoCels(L);cs.forEach(n=>{if(!out.some(o=>o.n===n))out.push({n,cel:true})});return out}
+const naoHDay=L=>{const h=naoH(L)||L.hist[L.hist.length-1];return h?new Date(h.t).toLocaleDateString('sv'):''};
+// este número já recebeu disparo depois do último "não atendeu"?
+const sentNum=(L,n)=>{const t=L.dispTo&&L.dispTo[n];return !!t&&new Date(t).toLocaleDateString('sv')>=naoHDay(L)};
+// contato "enviado" = todos os celulares receberam (registros antigos, sem número guardado, contam pelo último disparo)
+const dispAfter=L=>{const hd=naoHDay(L);if(!hd)return false;if(L.dispTo&&Object.keys(L.dispTo).length)return naoCels(L).every(n=>sentNum(L,n));return !!dispLast(L)&&dispLast(L)>=hd};
+function markSent(L,nums){const now=new Date().toISOString();const to=Object.assign({},L.dispTo||{});const add=[];for(const n of nums)if(!sentNum(L,n)){to[n]=now;add.push(now)}if(!add.length)return L;
+  const N=Object.assign({},L,{disp:(Array.isArray(L.disp)?L.disp:[]).concat(add),dispTo:to,upd:now});LEADS[L.cnpj]=N;put(N);return N}
 // resumo das ligações: período escolhido (Hoje, Ontem, 7, 30 dias ou datas)
 let RS={from:null,to:null,q:0};const RSO={};
 function rsSet(q){const t=today();RS.q=q;if(q===0){RS.from=RS.to=t}else if(q===1){RS.from=RS.to=addDays(-1)}else{RS.from=addDays(-(q-1));RS.to=t}}
@@ -3271,18 +3282,19 @@ function renderNao(){if(!$('naoList'))return;setTimeout(naoRestore,50);const all
   const nx=naoNext(),quando=(nx.getDate()!==new Date().getDate()?'amanhã ':'')+String(nx.getHours()).padStart(2,'0')+'h';
   const card=L=>{const h=naoH(L),cel=naoCel(L),nt=L.hist.filter(x=>x.s==='nao').length+(inList(L)?1:0);
     return `<article class="card rowc nao${dispAfter(L)?' done':''}"><div class="rc-id"><div class="owner">${esc(L.socio||L.empresa)}${cpn(L.socio||L.empresa)}</div>${L.socio&&L.empresa&&norm(L.empresa)!==norm(L.socio)?`<div class="emp">${esc(L.empresa)}</div>`:''}<div class="rc-sub">Não atendeu ${new Date(h.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${nt>1?` · ${nt}ª tentativa`:''}${dispAfter(L)?' · disparo feito '+dispLast(L).split('-').reverse().slice(0,2).join('/'):''}</div></div>
-      <div class="rc-act"><span class="mono">${fmtDial(cel)}</span><a class="btn sm wa${dispAfter(L)?' sent':''}" href="https://wa.me/55${cel}" target="_blank" rel="noopener" data-wad="${L.cnpj}" title="${dispAfter(L)?'Disparo feito':'Abrir conversa'}">WhatsApp</a>${held(L)?`<span class="hint">✓ enviado · vai para "Mensagem enviada" às ${quando}</span>`:''}${(()=>{const t=crmTag(L.cnpj,(L.tels||[]).map(p=>p.t||p));return t.replace('data-tocrm=','data-via="disparo no WhatsApp" data-tocrm=')})()}${inList(L)?'<span class="hint">na lista de hoje</span>':`<button class="btn sm ghost" type="button" data-relist="${L.cnpj}">Ligar de novo</button>`}</div></article>`};
+      ${naoNums(L).map(({n,cel})=>`<div class="rc-act naonum"><span class="mono">${fmtDial(n)}</span>${cel?'':'<span class="hint">fixo</span>'}<a class="btn sm wa${sentNum(L,n)||(!(L.dispTo&&Object.keys(L.dispTo).length)&&dispAfter(L))?' sent':''}" href="https://wa.me/55${n}" target="_blank" rel="noopener" data-wad="${L.cnpj}" data-wan="${n}" title="Abrir conversa">WhatsApp</a></div>`).join('')}
+      <div class="rc-act">${held(L)?`<span class="hint">✓ enviado · vai para "Mensagem enviada" às ${quando}</span>`:''}${(()=>{const t=crmTag(L.cnpj,(L.tels||[]).map(p=>p.t||p));return t.replace('data-tocrm=','data-via="disparo no WhatsApp" data-tocrm=')})()}${inList(L)?'<span class="hint">na lista de hoje</span>':`<button class="btn sm ghost" type="button" data-relist="${L.cnpj}">Ligar de novo</button>`}</div></article>`};
   naoPaint(all.length?`<h4 class="naoh">Sem mensagem <span class="hint">${pend.length}</span></h4>`+(pend.length?pend.map(card).join(''):'<div class="empty">Todos já receberam mensagem.</div>')+(sent.length?`<details class="naosent"${NAO_SOPEN?' open':''}><summary><b>Mensagem enviada</b> <span class="hint">${sent.length}</span></summary>${sent.map(card).join('')}</details>`:'')
     :`<div class="empty">Ninguém neste período — quem você marcar "Não atendeu" e salvar aparece aqui.</div>`)}
 $('naoBox').querySelectorAll('[data-np]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.np===NAO_P));
 $('naoBox').addEventListener('click',async e=>{
-  const w=e.target.closest('a[data-wad]');if(w){try{localStorage.setItem('p_naoLast',JSON.stringify({id:w.dataset.wad,t:Date.now()}))}catch(x){}NAO_BACK=Date.now();const L=LEADS[w.dataset.wad];if(L&&!dispAfter(L)){const N=Object.assign({},L,{disp:(Array.isArray(L.disp)?L.disp:[]).concat([new Date().toISOString()]),upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N)}w.classList.add('sent');const ar=w.closest('article');if(ar)ar.classList.add('done');if(!w.parentElement.querySelector('.naook')){const sp=document.createElement('span');sp.className='hint naook';sp.textContent='✓ enviado';w.after(sp)};return}
+  const w=e.target.closest('a[data-wad]');if(w){try{localStorage.setItem('p_naoLast',JSON.stringify({id:w.dataset.wad,t:Date.now()}))}catch(x){}NAO_BACK=Date.now();const L=LEADS[w.dataset.wad];if(L)markSent(L,[w.dataset.wan||naoCel(L)]);w.classList.add('sent');const ar=w.closest('article');if(ar&&LEADS[w.dataset.wad]&&dispAfter(LEADS[w.dataset.wad]))ar.classList.add('done');if(!w.parentElement.querySelector('.naook')){const sp=document.createElement('span');sp.className='hint naook';sp.textContent='✓ enviado';w.after(sp)};return}
   const p=e.target.closest('[data-np]');if(p){NAO_P=+p.dataset.np;try{localStorage.setItem('p_naoP',NAO_P)}catch(x){}$('naoBox').querySelectorAll('[data-np]').forEach(b=>b.setAttribute('aria-pressed',b===p));renderNao();return}
-  const d=e.target.closest('[data-ndisp]');if(d){const L=LEADS[d.dataset.ndisp];if(!L)return;const a=Array.isArray(L.disp)?L.disp.slice():[];if(dispAfter(L))a.pop();else a.push(new Date().toISOString());const N=Object.assign({},L,{disp:a,upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N);renderNao();return}
+  const d=e.target.closest('[data-ndisp]');if(d){const L=LEADS[d.dataset.ndisp];if(!L)return;const a=Array.isArray(L.disp)?L.disp.slice():[];if(dispAfter(L)){a.pop();const N=Object.assign({},L,{disp:a,dispTo:{},upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N)}else markSent(L,naoCels(L));renderNao();return}
   const r=e.target.closest('[data-relist]');if(r){const L=LEADS[r.dataset.relist];if(!L)return;const N=Object.assign({},L,{inList:true,status:'novo',statusT:'',upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N);renderLeads();return}
-  if(e.target.id==='naoCopy'){const it=naoItems();if(!it.length)return;const txt=it.map(L=>'55'+naoCel(L)).join('\n');try{await navigator.clipboard.writeText(txt);e.target.textContent='Copiados '+it.length+' ✓';setTimeout(()=>{e.target.textContent='Copiar números'},2000)}catch(x){toast('Não consegui copiar.')}return}
+  if(e.target.id==='naoCopy'){const it=naoItems();if(!it.length)return;const nums=it.flatMap(L=>naoCels(L).map(n=>'55'+n));const txt=nums.join('\n');try{await navigator.clipboard.writeText(txt);e.target.textContent='Copiados '+nums.length+' ✓';setTimeout(()=>{e.target.textContent='Copiar números'},2000)}catch(x){toast('Não consegui copiar.')}return}
   if(e.target.id==='naoXls'){const it=naoItems();if(!it.length)return toast('Nada para baixar.');xlsx(it.map(L=>{const h=naoH(L);return{'Nome':L.socio||'','Empresa':L.empresa||'','WhatsApp':'55'+naoCel(L),'Não atendeu em':new Date(h.t).toLocaleString('pt-BR'),'Tentativas':L.hist.filter(x=>x.s==='nao').length+(inList(L)?1:0),'Bairro':L.bairro||''}}),'nao-atenderam');return}
-  if(e.target.id==='naoAllSent'){const it=naoItems().filter(L=>!dispAfter(L));if(!it.length)return;for(const L of it){const N=Object.assign({},L,{disp:(Array.isArray(L.disp)?L.disp:[]).concat([new Date().toISOString()]),upd:new Date().toISOString()});LEADS[L.cnpj]=N;put(N)}renderNao();return}
+  if(e.target.id==='naoAllSent'){const it=naoItems().filter(L=>!dispAfter(L));if(!it.length)return;for(const L of it)markSent(L,naoCels(L));renderNao();return}
 });
 
 
