@@ -1373,6 +1373,7 @@ function go(v){if(v==='prosp')v='p-busca';if(v==='metricas')v='inicio';if(v==='t
   if(v==='inicio')mountProspHome();
   try{localStorage.setItem('crm_view',navV)}catch(e){}window.scrollTo(0,0);if(!pv)renderAll()}
 let WORK_AREA='main';
+window.CRM_actTimes=k=>{const d=t=>t&&new Date(t).toLocaleDateString('sv')===k;const o=[];for(const c of Object.values(CLI)){(c.updates||[]).forEach(u=>{if(d(u.t))o.push(+new Date(u.t))});(c.log||[]).forEach(l=>{if(d(l.t))o.push(+new Date(l.t))});if(d(c.criado))o.push(+new Date(c.criado))}return o};
 // etapas que só existem no quadro Leads Meta (no Meu trabalho ficam escondidas, a menos que algum cliente esteja nelas)
 const META_ONLY=['Em contato'];
 const etapaOpsFor=(rows,meta)=>colById('etapa').options.filter(o=>meta||!META_ONLY.includes(o.v)||rows.some(c=>c.etapa===o.v));
@@ -1726,8 +1727,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.68';
+const APP_VER='4.69';
 const VERSOES=[
+ ['4.69','07/12/2026','Início: tempo de trabalho do dia (primeiro ao último registro, e tempo ativo sem pausas) — inclusive nos dias anteriores'],
  ['4.68','07/12/2026','Não atenderam: mostra todos os celulares do contato, cada um com seu WhatsApp; cada número enviado conta como disparo; só vai para Mensagem enviada quando todos receberam'],
  ['4.67','06/12/2026','Leads Meta: nova etapa Em contato depois de Demandas (só aparece no quadro Meta)'],
  ['4.66','05/12/2026','Leads Meta entram com origem Tráfego pago (e os que vieram em branco foram corrigidos)'],
@@ -3086,11 +3088,22 @@ function dayStats(d){
   eachCall((s,k)=>{if(k!==d)return;o.lig++;if(FAL(s))o.fal++;if(s in o&&s!=='lig'&&s!=='fal')o[s]++});
   return o;
 }
+// tempo de trabalho do dia: do primeiro ao último registro (separar números, ligações, disparos, anotações no CRM)
+const WKC={};
+function workSpan(k){const ts=[];const P=t=>{if(t&&dayOf(t)===k){const x=+new Date(t);if(x)ts.push(x)}};
+  for(const L of Object.values(LEADS)){(L.hist||[]).forEach(h=>P(h.t));(L.disp||[]).forEach(P);P(L.statusT);P(L.add);P(L.retT)}
+  try{if(window.CRM_actTimes)ts.push(...window.CRM_actTimes(k))}catch(e){}
+  if(!ts.length)return null;ts.sort((x,y)=>x-y);const a=ts[0],b=ts[ts.length-1];
+  // tempo ativo: soma só os trechos sem pausa maior que 30 min
+  let at=0;for(let i=1;i<ts.length;i++){const d=ts[i]-ts[i-1];if(d<=30*6e4)at+=d}
+  return {a,b,ms:b-a,ativo:at,n:ts.length}}
+const fmtDur=ms=>{const m=Math.round(ms/6e4);return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
+const fmtHM=x=>new Date(x).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 function renderFunil(){
   const el=$('funil');if(!el)return;
-  const t=today(),S=dayStats(t),pf=S.lig?Math.round(S.fal/S.lig*100):0;
+  const t=today(),S=dayStats(t),pf=S.lig?Math.round(S.fal/S.lig*100):0,W=workSpan(t);
   const days=[];for(let i=6;i>=0;i--){const x=new Date(t+'T12:00');x.setDate(x.getDate()-i);const k=x.toLocaleDateString('sv');days.push([x,dayStats(k)])}
-  el.innerHTML=`<details class="fwrap"${FUN_OPEN?' open':''}><summary class="fh"><h2>Funil de hoje</h2><span class="fsum"><b>${S.lig}</b>/${META_LIG} ligadas · <b>${S.fal}</b>/${META_FAL} faladas</span></summary><div class="fbody">
+  el.innerHTML=`<details class="fwrap"${FUN_OPEN?' open':''}><summary class="fh"><h2>Funil de hoje</h2><span class="fsum"><b>${S.lig}</b>/${META_LIG} ligadas · <b>${S.fal}</b>/${META_FAL} faladas${W?` · ⏱ <b>${fmtDur(W.ms)}</b> (ativo ${fmtDur(W.ativo)})`:''}</span></summary><div class="fbody">
   <div class="fsteps">
     <div class="fs${S.lig>=META_LIG?' ok':''}"><span>Ligadas</span><b>${S.lig}<small>/${META_LIG}</small></b><div class="bar"><i style="width:${Math.min(100,S.lig/META_LIG*100)}%"></i></div><small>${Math.max(0,META_LIG-S.lig)?'faltam '+(META_LIG-S.lig):'meta batida'}</small></div>
     <div class="fs${S.fal>=META_FAL?' ok':''}"><span>Faladas</span><b>${S.fal}<small>/${META_FAL}</small></b><div class="bar"><i style="width:${Math.min(100,S.fal/META_FAL*100)}%"></i></div><small>${pf}% das ligadas</small></div>
@@ -3098,8 +3111,9 @@ function renderFunil(){
     <div class="fs mini"><span>Retornar</span><b>${S.retornar}</b></div>
     <div class="fs mini"><span>Agendou visita</span><b>${S.agendou}</b></div>
     <div class="fs mini"><span>Número errado</span><b>${S.errado}</b></div>
+    <div class="fs mini" title="Do primeiro ao último registro do dia. Ativo = sem contar pausas de mais de 30 min."><span>Tempo de trabalho</span><b>${W?fmtDur(W.ms):'—'}</b><small>${W?fmtHM(W.a)+'–'+fmtHM(W.b)+' · ativo '+fmtDur(W.ativo):'nenhum registro ainda'}</small></div>
   </div>
-  <div class="fdays">${days.map(([x,D])=>`<div title="${D.lig} ligadas · ${D.fal} faladas" class="fd${D.lig>=META_LIG&&D.fal>=META_FAL?' ok':''}${x.toLocaleDateString('sv')===t?' hoje':''}"><span>${x.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')} ${x.getDate()}</span><b>${D.lig}</b><small>${D.fal} fal.</small></div>`).join('')}</div></div></details>`;
+  <div class="fdays">${days.map(([x,D])=>`<div title="${D.lig} ligadas · ${D.fal} faladas${(()=>{const w=workSpan(x.toLocaleDateString('sv'));return w?' · '+fmtHM(w.a)+'–'+fmtHM(w.b)+' (ativo '+fmtDur(w.ativo)+')':''})()}" class="fd${D.lig>=META_LIG&&D.fal>=META_FAL?' ok':''}${x.toLocaleDateString('sv')===t?' hoje':''}"><span>${x.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')} ${x.getDate()}</span><b>${D.lig}</b><small>${D.fal} fal.</small>${(()=>{const w=workSpan(x.toLocaleDateString('sv'));return w?`<small>⏱ ${fmtDur(w.ms)}</small>`:''})()}</div>`).join('')}</div></div></details>`;
 }
 $('funil').addEventListener('toggle',e=>{if(!e.target.classList.contains('fwrap'))return;FUN_OPEN=e.target.open;store.set('pvg_funil',FUN_OPEN)},true);
 function retPend(L){if(!L.retorno)return false;if(inList(L)&&L.status==='retornar')return true;const l=(L.hist||[])[(L.hist||[]).length-1];if(L.retT&&(!l||+new Date(l.t)<=+new Date(L.retT)))return true;return !l||l.s==='retornar'}
