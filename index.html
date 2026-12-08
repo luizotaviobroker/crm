@@ -1374,7 +1374,8 @@ function go(v){if(v==='prosp')v='p-busca';if(v==='metricas')v='inicio';if(v==='t
   if(v==='inicio')mountProspHome();
   try{localStorage.setItem('crm_view',navV)}catch(e){}window.scrollTo(0,0);if(!pv)renderAll()}
 let WORK_AREA='main';
-window.CRM_allActTimes=()=>{const o=[];for(const c of Object.values(CLI)){(c.updates||[]).forEach(u=>o.push(u.t));(c.log||[]).forEach(l=>o.push(l.t));o.push(c.criado)}return o};
+// registros do CRM feitos por você (lead da Meta entra com o horário do formulário — isso não é trabalho seu e fica de fora)
+window.CRM_allActTimes=()=>{const o=[];for(const c of Object.values(CLI)){const auto=c.area==='meta'?c.criado:null;(c.updates||[]).forEach(u=>{if(u.t!==auto&&!/^Lead do formulário da Meta/.test(u.txt||''))o.push(u.t)});(c.log||[]).forEach(l=>{if(l.t!==auto)o.push(l.t)});if(c.area!=='meta')o.push(c.criado)}return o};
 // etapas que só existem no quadro Leads Meta (no Meu trabalho ficam escondidas, a menos que algum cliente esteja nelas)
 const META_ONLY=['Em contato'];
 const etapaOpsFor=(rows,meta)=>colById('etapa').options.filter(o=>meta||!META_ONLY.includes(o.v)||rows.some(c=>c.etapa===o.v));
@@ -1529,7 +1530,7 @@ function renderInicio(){
     +`<div class="kpi money"><b>${brl(vNeg)}</b><span>Em negociação para ${mm} · ${negM.length} cliente(s)${negM.filter(c=>!c.valor).length?` · ${negM.filter(c=>!c.valor).length} sem valor`:''}</span></div>`
     +`<div class="kpi money"><b>${brl(vGan)}</b><span>Vendido em ${mm}</span></div>`;
   // produtividade de hoje
-  const t0=today();const dayOf=iso=>new Date(iso).toLocaleDateString('sv');
+  const t0=today();const dayOf=(()=>{const C=new Map();return iso=>{let v=C.get(iso);if(v===undefined){const d=new Date(iso);v=isNaN(d)?'Invalid Date':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(C.size>300000)C.clear();C.set(iso,v)}return v}})();
   const ligCRM=[],atHoje=[];all.forEach(c=>(c.updates||[]).forEach(u=>{if(dayOf(u.t)===t0){if(u.tipo==='ligacao')ligCRM.push(u);if(u.tipo==='atendimento')atHoje.push(u)}}));
   const ligProsp=PCALLS.filter(x=>dayOf(x.t)===t0);
   const movHoje=all.reduce((n,c)=>n+(c.log||[]).filter(l=>dayOf(l.t)===t0).length,0);
@@ -1728,8 +1729,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.70';
+const APP_VER='4.71';
 const VERSOES=[
+ ['4.71','08/12/2026','Tempo de trabalho mais justo (só 07:30–20:00, pausa a partir de 10 min, sem horário automático dos leads Meta) e abertura mais rápida'],
  ['4.70','07/12/2026','Corrige a lentidão da 4.69 (cálculo do tempo de trabalho agora é feito uma vez e guardado) e mostra o tempo de trabalho no cartão do dia do celular'],
  ['4.69','07/12/2026','Início: tempo de trabalho do dia (primeiro ao último registro, e tempo ativo sem pausas) — inclusive nos dias anteriores'],
  ['4.68','07/12/2026','Não atenderam: mostra todos os celulares do contato, cada um com seu WhatsApp; cada número enviado conta como disparo; só vai para Mensagem enviada quando todos receberam'],
@@ -2203,7 +2205,7 @@ function renderMetricas(){
   const {a,b,lbl}=mRange();$('mmLbl').textContent=lbl;$('mShift').hidden=mPer==='custom';$('mCustom').hidden=mPer!=='custom';
   const yd=(()=>{const d=new Date();d.setDate(d.getDate()-1);return d.toLocaleDateString('sv')})(),perNow=mPer==='hoje'&&a===yd?'ontem':mPer;
   document.querySelectorAll('[data-per]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.per===perNow));
-  const all=Object.values(CLI);const dk=iso=>new Date(iso).toLocaleDateString('sv');const inR=iso=>{if(!iso)return false;const k=iso.length===10?iso:dk(iso);return k>=a&&k<=b};
+  const all=Object.values(CLI);const dk=(()=>{const C=new Map();return iso=>{let v=C.get(iso);if(v===undefined){const d=new Date(iso);v=isNaN(d)?'Invalid Date':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(C.size>300000)C.clear();C.set(iso,v)}return v}})();const inR=iso=>{if(!iso)return false;const k=iso.length===10?iso:dk(iso);return k>=a&&k<=b};
   const ups=[];all.forEach(c=>(c.updates||[]).forEach(u=>{if(inR(u.t))ups.push({c,u})}));
   const ligCRM=ups.filter(x=>x.u.tipo==='ligacao').length, at=ups.filter(x=>x.u.tipo==='atendimento').length, fupF=ups.filter(x=>/^(Follow-up feito|Retorno feito)/.test(x.u.txt||'')).length;
   const pc=PCALLS.filter(x=>inR(x.t));const lig=ligCRM+pc.length;
@@ -2259,7 +2261,7 @@ $('expBtn').addEventListener('click',async()=>{
 });
 
 // ---------- render geral + dados
-let rT;function renderAll(){clearTimeout(rT);rT=setTimeout(()=>{if(!$('v-inicio').hidden){renderInicio();renderMetricas()}if(!$('v-trabalho').hidden)renderTrabalho();if(!$('v-agenda').hidden)renderAgenda()},30)}
+let rT,mT;function renderAll(){clearTimeout(rT);rT=setTimeout(()=>{if(!$('v-inicio').hidden){renderInicio();clearTimeout(mT);mT=setTimeout(renderMetricas,250)}if(!$('v-trabalho').hidden)renderTrabalho();if(!$('v-agenda').hidden)renderAgenda()},30)}
 async function init(){
   // Meu trabalho sempre abre no Kanban
   try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
@@ -2697,7 +2699,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('.copy');if
 // Modelo: na Minha lista o resultado é só uma marcação (toca de novo para desmarcar).
 // "Salvar" grava a ligação no histórico, manda para a Agenda e tira da lista.
 const fmtDT=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
-const dayOf=iso=>new Date(iso).toLocaleDateString('sv');
+// dia local (AAAA-MM-DD) com memória: rápido mesmo com milhares de ligações
+const dayOf=(()=>{const C=new Map();return iso=>{let v=C.get(iso);if(v===undefined){const d=new Date(iso);v=isNaN(d)?'Invalid Date':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(C.size>300000)C.clear();C.set(iso,v)}return v}})();
 function modal(html,on){const m=document.getElementById('p_modal'),c=document.getElementById('p_mcard');c.innerHTML=html;m.hidden=false;c.onclick=on}
 function closeModal(){document.getElementById('p_modal').hidden=true}
 // ---------- bases (Receita + listas importadas)
@@ -2944,7 +2947,7 @@ const PEND=new Map();
 async function inBatches(items,fn,n=4){const out=[];for(let i=0;i<items.length;i+=n)out.push(...await Promise.all(items.slice(i,i+n).map(fn)));return out}
 let ACT=0;const WQ=[];const slot=()=>new Promise(r=>{const go=()=>{ACT++;r()};ACT<4?go():WQ.push(go)});const free=()=>{ACT--;const n=WQ.shift();if(n)n()};
 let INF=0;function syncUI(){let el=document.getElementById('sync');if(!el){el=document.createElement('div');el.id='sync';document.body.appendChild(el)}el.textContent=INF?`Salvando ${INF} ${INF>1?'alterações':'alteração'}… não feche a página`:'';el.hidden=!INF}
-async function put(L){WK_IDX=null;const P={doc:L,t:Date.now(),inf:true};PEND.set(L.cnpj,P);INF++;syncUI();await slot();let freed=false;const rel=()=>{if(!freed){freed=true;free()}};const tm=setTimeout(rel,8000);
+async function put(L){WK_IDX=null;DS_IDX=null;const P={doc:L,t:Date.now(),inf:true};PEND.set(L.cnpj,P);INF++;syncUI();await slot();let freed=false;const rel=()=>{if(!freed){freed=true;free()}};const tm=setTimeout(rel,8000);
   try{await leadsCol.doc(L.cnpj).set(L);P.inf=false;P.t=Date.now();return true}catch(e){if(PEND.get(L.cnpj)===P)PEND.delete(L.cnpj);toast(e&&e.code==='quota_exceeded'?'Limite de empresas guardadas atingido.':'Não salvou. Verifique a internet e tente de novo.');return false}finally{clearTimeout(tm);rel();INF--;syncUI()}}
 async function addLeads(items){
   if(!leadsCol){toast('A lista não está disponível nesta visualização.');return}
@@ -3085,23 +3088,25 @@ function agendaCard(L,h,kind){
   </article>`;
 }
 let FUN_OPEN=store.get('pvg_funil',matchMedia('(min-width:900px)').matches);
+let DS_IDX=null;
 function dayStats(d){
-  const o={lig:0,fal:0,nao:0,retornar:0,agendou:0,sem:0,errado:0};
-  eachCall((s,k)=>{if(k!==d)return;o.lig++;if(FAL(s))o.fal++;if(s in o&&s!=='lig'&&s!=='fal')o[s]++});
-  return o;
+  if(!DS_IDX){DS_IDX=new Map();eachCall((s,k)=>{let o=DS_IDX.get(k);if(!o)DS_IDX.set(k,o={lig:0,fal:0,nao:0,retornar:0,agendou:0,sem:0,errado:0});o.lig++;if(FAL(s))o.fal++;if(s in o&&s!=='lig'&&s!=='fal')o[s]++})}
+  return Object.assign({lig:0,fal:0,nao:0,retornar:0,agendou:0,sem:0,errado:0},DS_IDX.get(d)||{});
 }
 // tempo de trabalho do dia: do primeiro ao último registro (separar números, ligações, disparos, anotações no CRM)
 let WK_IDX=null,WK_AT=0;
 const wkKey=x=>{const d=new Date(x);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+// conta só o expediente (07:30 às 20:00)
+const inExp=x=>{const d=new Date(x),m=d.getHours()*60+d.getMinutes();return m>=450&&m<=1200};
 function wkIndex(){if(WK_IDX&&Date.now()-WK_AT<30000)return WK_IDX;const m=new Map();
-  const P=t=>{if(!t)return;const x=+new Date(t);if(!x)return;const k=wkKey(x);let a=m.get(k);if(!a)m.set(k,a=[]);a.push(x)};
+  const P=t=>{if(!t)return;const x=+new Date(t);if(!x||!inExp(x))return;const k=wkKey(x);let a=m.get(k);if(!a)m.set(k,a=[]);a.push(x)};
   for(const L of Object.values(LEADS)){const h=L.hist;if(h)for(let i=0;i<h.length;i++)P(h[i].t);const d=L.disp;if(d)for(let i=0;i<d.length;i++)P(d[i]);P(L.statusT);P(L.add);P(L.retT)}
   try{if(window.CRM_allActTimes)window.CRM_allActTimes().forEach(P)}catch(e){}
   for(const a of m.values())a.sort((x,y)=>x-y);WK_IDX=m;WK_AT=Date.now();return m}
 // tempo de trabalho do dia: do primeiro ao último registro (separar números, ligações, disparos, anotações no CRM)
 function workSpan(k){const ts=wkIndex().get(+String(k).replace(/-/g,''));if(!ts||!ts.length)return null;const a=ts[0],b=ts[ts.length-1];
-  // tempo ativo: soma só os trechos sem pausa maior que 30 min
-  let at=0;for(let i=1;i<ts.length;i++){const d=ts[i]-ts[i-1];if(d<=30*6e4)at+=d}
+  // tempo ativo: soma só os trechos sem pausa maior que 10 min
+  let at=0;for(let i=1;i<ts.length;i++){const d=ts[i]-ts[i-1];if(d<=10*6e4)at+=d}
   return {a,b,ms:b-a,ativo:at,n:ts.length}}
 const fmtDur=ms=>{const m=Math.round(ms/6e4);return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
 const fmtHM=x=>new Date(x).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -3117,7 +3122,7 @@ function renderFunil(){
     <div class="fs mini"><span>Retornar</span><b>${S.retornar}</b></div>
     <div class="fs mini"><span>Agendou visita</span><b>${S.agendou}</b></div>
     <div class="fs mini"><span>Número errado</span><b>${S.errado}</b></div>
-    <div class="fs mini" title="Do primeiro ao último registro do dia. Ativo = sem contar pausas de mais de 30 min."><span>Tempo de trabalho</span><b>${W?fmtDur(W.ms):'—'}</b><small>${W?fmtHM(W.a)+'–'+fmtHM(W.b)+' · ativo '+fmtDur(W.ativo):'nenhum registro ainda'}</small></div>
+    <div class="fs mini" title="Entre 07:30 e 20:00. Do primeiro ao último registro seu; ativo = sem contar pausas de mais de 10 min."><span>Tempo de trabalho</span><b>${W?fmtDur(W.ms):'—'}</b><small>${W?fmtHM(W.a)+'–'+fmtHM(W.b)+' · ativo '+fmtDur(W.ativo):'nenhum registro ainda'}</small></div>
   </div>
   <div class="fdays">${days.map(([x,D])=>`<div title="${D.lig} ligadas · ${D.fal} faladas${(()=>{const w=workSpan(x.toLocaleDateString('sv'));return w?' · '+fmtHM(w.a)+'–'+fmtHM(w.b)+' (ativo '+fmtDur(w.ativo)+')':''})()}" class="fd${D.lig>=META_LIG&&D.fal>=META_FAL?' ok':''}${x.toLocaleDateString('sv')===t?' hoje':''}"><span>${x.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')} ${x.getDate()}</span><b>${D.lig}</b><small>${D.fal} fal.</small>${(()=>{const w=workSpan(x.toLocaleDateString('sv'));return w?`<small>⏱ ${fmtDur(w.ms)}</small>`:''})()}</div>`).join('')}</div></div></details>`;
 }
@@ -3212,7 +3217,7 @@ async function initDb(){
   let snT;leadsCol.onSnapshot(snap=>{const m={};for(const d of snap.docs){const v=d.data();if(v)m[d.id]=JSON.parse(JSON.stringify(v))}
     const now=Date.now();for(const [id,p] of PEND){const fresh=p.inf||now-p.t<30000;if(p.del){if(m[id]&&fresh)delete m[id];else if(!m[id]||!fresh)PEND.delete(id)}else{const cur=m[id];if(cur&&(cur.upd||'')>=(p.doc.upd||''))PEND.delete(id);else if(fresh)m[id]=p.doc;else PEND.delete(id)}}
     let chg=Object.keys(m).length!==Object.keys(LEADS).length;if(!chg){for(const k in m){const o=LEADS[k];if(!o||o===m[k])continue;if(JSON.stringify(o)!==JSON.stringify(m[k])){chg=true;break}}}
-    LEADS=m;if(!chg)return;WK_IDX=null;clearTimeout(snT);snT=setTimeout(()=>{if(pickerOpen()){PICK_PEND=true;return}renderLeads();if($('v-busca').hidden){BUSCA_DIRTY=true;return}const f0=readF();if(f0.hideList||f0.naoLig||f0.ligDe||f0.ligAte||f0.lastRes)apply();else render()},250)},
+    LEADS=m;if(!chg)return;WK_IDX=null;DS_IDX=null;clearTimeout(snT);snT=setTimeout(()=>{if(pickerOpen()){PICK_PEND=true;return}renderLeads();if($('v-busca').hidden){BUSCA_DIRTY=true;return}const f0=readF();if(f0.hideList||f0.naoLig||f0.ligDe||f0.ligAte||f0.lastRes)apply();else render()},250)},
     err=>{toast('A lista parou de sincronizar. Recarregue a página.')});
   render();loadLists();pcfgInit();
 }
