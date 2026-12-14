@@ -851,7 +851,7 @@ nav.side .foot .verb:hover{text-decoration-color:currentColor}
 @media (max-width:600px){#v-trabalho.qopen .mtitle{display:none}}
 .kanban:where(:not(#v-prosp *):not(#prospHome *)){overscroll-behavior-x:contain}.kcol:where(:not(#v-prosp *):not(#prospHome *)) .kbody{overscroll-behavior-x:auto;overscroll-behavior-y:none}.dpanel,.dright .feed{overscroll-behavior:contain}
 html,body{overscroll-behavior-y:none}
-.naoh{margin:10px 0 6px;font-size:15px}.hojew{margin-top:12px;font-size:16px;color:var(--muted)}.hojew b{color:var(--ink,#111);font-size:18px}.naonum{margin-bottom:4px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
+.naoh{margin:10px 0 6px;font-size:15px}.rsqall{max-width:640px;margin:4px 0 8px}.rsqhead{margin:4px 0 8px}.rsqhead .lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;margin-left:8px}.rsqitem{margin-bottom:12px}#p_rsQRes:not(:empty){padding-bottom:12px;margin-bottom:12px;border-bottom:2px solid var(--line)}.hojew{margin-top:12px;font-size:16px;color:var(--muted)}.hojew b{color:var(--ink,#111);font-size:18px}.naonum{margin-bottom:4px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
 .fdbox{display:grid;gap:8px;padding:10px;border:1px dashed var(--accent);border-radius:10px;margin-top:6px}.fdbox[hidden]{display:none}.fdbox input[type=date],.fdbox input[type=time]{width:auto}
 .act .top .hora{flex:0 0 auto;border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:800;font-size:15px;border-radius:8px;padding:2px 9px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .listq{margin:0 0 10px}.listq input{width:100%;font-size:16px;padding:12px 14px;border-radius:12px}
@@ -1210,6 +1210,8 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
   <!-- HOJE -->
   <section class="view" id="p_v-resumo" hidden>
     <div class="toolbar"><h2>Resumo das ligações</h2></div>
+    <input type="text" inputmode="search" id="p_rsQ" class="naoq rsqall" placeholder="Pesquisar empresa, pessoa ou telefone (todos os contatos já trabalhados)" autocomplete="off">
+    <div id="p_rsQRes"></div>
     <div class="rsper">
       <div class="rsq" role="group" aria-label="Período"><button type="button" class="seg" data-rq="0">Hoje</button><button type="button" class="seg" data-rq="1">Ontem</button><button type="button" class="seg" data-rq="7">7 dias</button><button type="button" class="seg" data-rq="30">30 dias</button></div>
       <div class="rsdates"><label>De <input type="date" id="p_rsFrom"></label><label>até <input type="date" id="p_rsTo"></label></div>
@@ -1729,8 +1731,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.72';
+const APP_VER='4.73';
 const VERSOES=[
+ ['4.73','14/12/2026','Resumo: pesquisa geral no topo (empresa, pessoa ou telefone) em todos os contatos já trabalhados, com Enviar ao CRM'],
  ['4.72','08/12/2026','Métricas: tempo de trabalho (ativo e do 1º ao último registro) para hoje, ontem, semana, mês ou período escolhido'],
  ['4.71','08/12/2026','Tempo de trabalho mais justo (só 07:30–20:00, pausa a partir de 10 min, sem horário automático dos leads Meta) e abertura mais rápida'],
  ['4.70','07/12/2026','Corrige a lentidão da 4.69 (cálculo do tempo de trabalho agora é feito uma vez e guardado) e mostra o tempo de trabalho no cartão do dia do celular'],
@@ -3265,6 +3268,17 @@ function inRS(iso){const d=new Date(iso).toLocaleDateString('sv');return d>=RS.f
 function rsCalls(){const out=[];for(const L of Object.values(LEADS)){if(!L||!L.hist)continue;for(const h of L.hist){if(h&&h.t&&inRS(h.t))out.push({L,h})}}return out.sort((a,b)=>b.h.t.localeCompare(a.h.t))}
 function rsMsgs(){const out=[];for(const L of Object.values(LEADS)){if(!L||!Array.isArray(L.disp))continue;for(const t of L.disp){if(t&&inRS(t))out.push({L,h:{t,s:'disp'}})}}return out.sort((a,b)=>b.h.t.localeCompare(a.h.t))}
 const rsWhen=t=>{const d=new Date(t);return (RS.from===RS.to?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' ')+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+// pesquisa geral do Resumo: acha qualquer contato já trabalhado (ligação, disparo, lista), de qualquer data
+function rsLast(L){let t='';(L.hist||[]).forEach(h=>{if(h.t>t)t=h.t});(L.disp||[]).forEach(x=>{if(x>t)t=x});return t||L.add||L.upd||''}
+function rsSearch(){const box=$('rsQRes');if(!box)return;const q=$('rsQ').value||'';if(q.trim().length<2){box.innerHTML='';return}
+  let d=q.replace(/\D/g,'');const tel=d.length>=8&&!/[a-z]/.test(norm(q));if(tel&&d.startsWith('55')&&d.length>=12)d=d.slice(2);const tail=d.slice(-8);
+  let w=norm(q).split(/\s+/).filter(Boolean);if(w.some(x=>x.length>1))w=w.filter(x=>x.length>1);   // letras soltas ("J S") não filtram nada
+  const hit=Object.values(LEADS).filter(L=>{if(tel)return (L.tels||[]).some(p=>String(p.t||p).replace(/\D/g,'').endsWith(tail));const tx=norm([L.socio,L.empresa,L.contato,L.fantasia,L.atividade,L.bairro].join(' '));return w.every(x=>tx.includes(x))})
+    .sort((a,b)=>rsLast(b).localeCompare(rsLast(a)));
+  box.innerHTML=`<div class="rsqhead"><b>${hit.length}</b> encontrado${hit.length===1?'':'s'}${hit.length>30?' · mostrando os 30 mais recentes':''} <button type="button" class="lnk" data-rsqx>Limpar</button></div>`+
+    (hit.length?hit.slice(0,30).map(L=>{const h=(L.hist||[]).slice().sort((a,b)=>a.t.localeCompare(b.t)).pop()||null;const ld=rsLast(L);
+      return `<div class="rsqitem"><div class="hint">Último contato: ${ld?new Date(ld).toLocaleDateString('pt-BR')+' '+new Date(ld).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'—'}${(L.disp||[]).length?' · '+L.disp.length+' disparo'+(L.disp.length>1?'s':''):''}</div>${agendaCard(L,h)}</div>`}).join(''):'<div class="empty">Ninguém com esse nome ou número entre os contatos trabalhados. Se for empresa nova, procure em Buscar.</div>')}
+setTimeout(()=>{const q=$('rsQ');if(!q)return;q.addEventListener('input',()=>{clearTimeout(q._t);q._t=setTimeout(rsSearch,250)});$('rsQRes').addEventListener('click',e=>{if(e.target.closest('[data-rsqx]')){q.value='';rsSearch();q.focus()}})},0);
 function rsRow({L,h}){const cel=naoCel(L)||((L.tels||[])[0]||{}).t||'';const nm=L.socio||L.empresa||'';
   return `<div class="diarow"><span class="dh">${rsWhen(h.t)}</span><div class="dn"><b>${esc(nm)}</b>${cpn(nm)}${L.socio&&L.empresa&&norm(L.empresa)!==norm(L.socio)?`<small>${esc(L.empresa)}</small>`:''}${h.obs?`<small class="dobs">${esc(h.obs)}</small>`:''}</div>
     <span class="badge s-${h.s}">${h.s==='disp'?'Mensagem':esc(STL[h.s]||h.s)}${h.cic?' · CIC '+esc(h.cic):''}</span>
