@@ -851,7 +851,7 @@ nav.side .foot .verb:hover{text-decoration-color:currentColor}
 @media (max-width:600px){#v-trabalho.qopen .mtitle{display:none}}
 .kanban:where(:not(#v-prosp *):not(#prospHome *)){overscroll-behavior-x:contain}.kcol:where(:not(#v-prosp *):not(#prospHome *)) .kbody{overscroll-behavior-x:auto;overscroll-behavior-y:none}.dpanel,.dright .feed{overscroll-behavior:contain}
 html,body{overscroll-behavior-y:none}
-.naoh{margin:10px 0 6px;font-size:15px}.rsqall{max-width:640px;margin:4px 0 8px}.rsqhead{margin:4px 0 8px}.rsqhead .lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;margin-left:8px}.rsqitem{margin-bottom:12px}#p_rsQRes:not(:empty){padding-bottom:12px;margin-bottom:12px;border-bottom:2px solid var(--line)}.hojew{margin-top:12px;font-size:16px;color:var(--muted)}.hojew b{color:var(--ink,#111);font-size:18px}.naonum{margin-bottom:4px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
+.naoh{margin:10px 0 6px;font-size:15px}.mtop{position:sticky;top:-1px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel,#fff);padding:6px 0 8px;margin-bottom:4px}.rsqall{max-width:640px;margin:4px 0 8px}.rsqhead{margin:4px 0 8px}.rsqhead .lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;margin-left:8px}.rsqitem{margin-bottom:12px}#p_rsQRes:not(:empty){padding-bottom:12px;margin-bottom:12px;border-bottom:2px solid var(--line)}.hojew{margin-top:12px;font-size:16px;color:var(--muted)}.hojew b{color:var(--ink,#111);font-size:18px}.naonum{margin-bottom:4px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
 .fdbox{display:grid;gap:8px;padding:10px;border:1px dashed var(--accent);border-radius:10px;margin-top:6px}.fdbox[hidden]{display:none}.fdbox input[type=date],.fdbox input[type=time]{width:auto}
 .act .top .hora{flex:0 0 auto;border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:800;font-size:15px;border-radius:8px;padding:2px 9px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .listq{margin:0 0 10px}.listq input{width:100%;font-size:16px;padding:12px 14px;border-radius:12px}
@@ -1731,8 +1731,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.73';
+const APP_VER='4.74';
 const VERSOES=[
+ ['4.74','16/12/2026','+N empresas abre uma janela com as empresas da pessoa; tocar numa empresa mostra os dados e os sócios; Voltar e Fechar retornam para onde você estava'],
  ['4.73','14/12/2026','Resumo: pesquisa geral no topo (empresa, pessoa ou telefone) em todos os contatos já trabalhados, com Enviar ao CRM'],
  ['4.72','08/12/2026','Métricas: tempo de trabalho (ativo e do 1º ao último registro) para hoje, ontem, semana, mês ou período escolhido'],
  ['4.71','08/12/2026','Tempo de trabalho mais justo (só 07:30–20:00, pausa a partir de 10 min, sem horário automático dos leads Meta) e abertura mais rápida'],
@@ -2656,7 +2657,7 @@ function socList(r){if(!r||!r[C.soc]||!r[C.soc].length)return [];return r[C.soc]
 const ADMQ=new Set(['49','05','16','65']);
 const cpn=n=>n?` <button type="button" class="cpn" data-cpn="${esc(n)}" title="Copiar o nome">Copiar</button>`:'';
 function ownersHtml(r,fb){const S=socList(r);if(!S.length)return fb?`<div class="owner">${esc(fb)}${cpn(fb)}</div>`:'';
-  const one=(s,i)=>{const n=otherCos(r,s);return `<div class="${i?'owner2':'owner'}">${esc(titleCase(s[0]))}${cpn(titleCase(s[0]))}${s[2]?` <span class="hint">${esc(s[2])} anos</span>`:''}${S.length>1&&ADMQ.has(s[1])?' <span class="admt">adm.</span>':''}${n?` <button type="button" class="maisemp" data-tosoc="${esc(s[0])}" title="Ver as outras empresas desta pessoa">+${n} ${n>1?'empresas':'empresa'}</button>`:''}</div>`};
+  const one=(s,i)=>{const n=otherCos(r,s);return `<div class="${i?'owner2':'owner'}">${esc(titleCase(s[0]))}${cpn(titleCase(s[0]))}${s[2]?` <span class="hint">${esc(s[2])} anos</span>`:''}${S.length>1&&ADMQ.has(s[1])?' <span class="admt">adm.</span>':''}${n?` <button type="button" class="maisemp" data-tosoc="${esc(s[0])}" data-tosk="${esc(norm(s[0])+'|'+(s[4]||''))}" title="Ver as outras empresas desta pessoa">+${n} ${n>1?'empresas':'empresa'}</button>`:''}</div>`};
   return S.slice(0,3).map(one).join('')+(S.length>3?`<div class="owner2 hint">+${S.length-3} sócio(s) · ver ficha</div>`:'')}
 function otherCos(r,s){if(!r||r[27]!=='Receita Federal')return 0;const me0=r[0].slice(0,8);if(SIDX){const o=SIDX.get(norm(s[0])+'|'+(s[4]||''));if(!o)return 0;const R=new Set();for(const i of o.c){const b=SIDX_D.cos[i][0].slice(0,8);if(b!==me0)R.add(b)}return R.size}if(!PIDX)buildPIDX();const p=PIDX.get(norm(s[0])+'|'+(s[4]||''));if(!p)return 0;const me=r[0].slice(0,8),R=new Set();for(const x of p.it)if(x.r[C.sit]==='02'&&x.r[0].slice(0,8)!==me)R.add(x.r[0].slice(0,8));return R.size}
 function ownersTxt(r,fb){const S=socList(r);return S.length?S.slice(0,3).map(s=>titleCase(s[0])).join(' / '):(fb||'')}
@@ -2884,11 +2885,19 @@ function psearch(){
     ||(wait||'<div class="empty">Nada encontrado em Várzea Grande nem em Cuiabá.'+(EXTRA?'':' Toque em “+ Incluir baixadas e inativas” para procurar também nas empresas fechadas.')+'</div>');
   if(wait&&(ps.length||cs.length))el.insertAdjacentHTML('afterbegin',wait);
 }
-function coModal(r){
+// empresas de uma pessoa numa janela: tocar numa empresa mostra os dados dela (e "Voltar" volta para a lista); Fechar volta para onde você estava
+function personModal(k,nome,back){if(!PIDX)buildPIDX();const p=PIDX.get(k);const it=(p?p.it:[]).slice().sort((a,b)=>(a.r[C.sit]==='02'?0:1)-(b.r[C.sit]==='02'?0:1));
+  const o=SIDX&&SIDX.get(k);const miss=o?o.c.filter(i=>!rowOf(SIDX_D.cos[i][0])):[];const tot=it.length+miss.length;
+  modal(`<div class="mtop">${back?'<button class="btn sm" type="button" data-back>← Voltar</button>':'<span></span>'}<button class="btn sm ghost" type="button" data-close aria-label="Fechar">✕ Fechar</button></div><h2 style="margin:0">${esc(titleCase(nome))}</h2><div class="hint" style="margin:4px 0 10px">${tot} ${tot===1?'empresa':'empresas'} · toque numa empresa para ver os dados e os sócios</div>
+    <div class="pbox">${it.map(x=>coLine(x.r,x.s)).join('')}${miss.map(i=>{const c=SIDX_D.cos[i],cc=MTC.find(x=>x[0]===c[2]);return `<button type="button" class="pco ghost" data-loadco="${esc(c[0])}" data-city="${esc(c[2])}"><b>${esc(titleCase(c[1]))}</b><span>${esc(cc?cc[1]:'')} · toque para carregar</span><span class="sit s02">Ativa</span></button>`}).join('')}</div>
+    <div class="row">${back?'<button class="btn" type="button" data-back>← Voltar</button>':''}<button class="btn" type="button" data-close>Fechar</button></div>`,
+  ev=>{if(ev.target.closest('[data-close]'))return closeModal();if(ev.target.closest('[data-back]')){ev.stopPropagation();return back()}
+    const c=ev.target.closest('[data-co]');if(c){ev.stopPropagation();const r=rowOf(c.dataset.co);if(r)coModal(r,()=>personModal(k,nome,back))}})}
+function coModal(r,back){
   const phones=r[C.tels].map((t,i)=>({t,s:(r[C.selo]||[])[i]||'e',cel:isCel(t)}));
   const end=[r[C.log],r[C.num],r[C.comp],r[C.bairro],r[26],r[C.cep]?'CEP '+r[C.cep]:''].filter(Boolean).join(', ');
   const H=histOf(r),last=lastCall(H),inL=LEADS[r[0]];
-  modal(`<h2 style="margin:0">${esc(coName(r))}</h2>
+  modal(`<div class="mtop">${back?'<button class="btn sm" type="button" data-back>← Voltar</button>':'<span></span>'}<button class="btn sm ghost" type="button" data-close aria-label="Fechar">✕ Fechar</button></div><h2 style="margin:0">${esc(coName(r))}</h2>
     <div class="cof">${r[C.fant]?`<span>${esc(titleCase(r[C.razao]))}</span>`:''}<span>CNPJ ${esc(fmtCnpj(r[0]))}${r[C.tipo]==='2'?' · filial':''}</span>
       <span><span class="sit s${r[C.sit]}">${SITC[r[C.sit]]||r[C.sit]}</span>${r[C.sit]!=='02'&&r[21]?' desde '+fmtYMD(r[21]):''}${r[22]&&r[22]!=='00'&&META.motivos&&META.motivos[r[22]]?' · '+esc(META.motivos[r[22]]):''}</span>
       ${r[C.ini]?`<span>Aberta em <b>${fmtYMD(r[C.ini])}</b></span>`:''}
@@ -2898,13 +2907,14 @@ function coModal(r){
     ${phones.length?`<div class="rowc" style="padding:0;border:0">${phones.map(telHtml).join('')}</div>`:''}${r[C.email]?`<div class="mail">${esc(r[C.email])}</div>`:''}
     ${last?`<div class="hint">Já contatado · ${esc(STL[last.s]||last.s)} ${whenH(last)}</div>`:''}
     <h3 class="ph">${r[C.soc].length||!ownerOf(r)?`Sócios (${r[C.soc].length})`:'Titular'}</h3>
-    <div class="pbox">${r[C.soc].length?r[C.soc].map(s=>`<button type="button" class="pco" data-person="${esc(s[0])}"><b>${esc(titleCase(s[0]))}</b><span>${esc(qual(s[1]))}${s[3]?' · desde '+fmtYMD(s[3]):''}${s[2]?' · '+esc(s[2])+' anos':''}</span><span class="hint">ver outras empresas ›</span></button>`).join(''):(ownerOf(r)?`<div class="pco"><b>${esc(ownerOf(r))}</b><span>Titular · empresário individual${r[C.mei]?' (MEI)':''} — a empresa é a própria pessoa</span></div>`:'<span class="hint">Sem sócios no cadastro.</span>')}</div>
-    <div class="row">${phones.length&&db?(inL&&inList(inL)?'<span class="inlist">Está na sua lista</span>':`<button class="btn primary" type="button" data-addco="${esc(r[0])}">+ Minha lista</button>`):''}<button class="btn" type="button" data-close>Fechar</button></div>`,
-  ev=>{if(ev.target.closest('[data-close]'))return closeModal();
+    <div class="pbox">${r[C.soc].length?r[C.soc].map(s=>`<button type="button" class="pco" data-person="${esc(s[0])}" data-pk="${esc(norm(s[0])+'|'+(s[4]||''))}"><b>${esc(titleCase(s[0]))}</b><span>${esc(qual(s[1]))}${s[3]?' · desde '+fmtYMD(s[3]):''}${s[2]?' · '+esc(s[2])+' anos':''}</span><span class="hint">ver outras empresas ›</span></button>`).join(''):(ownerOf(r)?`<div class="pco"><b>${esc(ownerOf(r))}</b><span>Titular · empresário individual${r[C.mei]?' (MEI)':''} — a empresa é a própria pessoa</span></div>`:'<span class="hint">Sem sócios no cadastro.</span>')}</div>
+    <div class="row">${phones.length&&db?(inL&&inList(inL)?'<span class="inlist">Está na sua lista</span>':`<button class="btn primary" type="button" data-addco="${esc(r[0])}">+ Minha lista</button>`):''}${back?'<button class="btn" type="button" data-back>← Voltar</button>':''}<button class="btn" type="button" data-close>Fechar</button></div>`,
+  ev=>{if(ev.target.closest('[data-close]'))return closeModal();if(ev.target.closest('[data-back]')){ev.stopPropagation();return back()}
+    const pk=ev.target.closest('[data-pk]');if(pk){ev.stopPropagation();return personModal(pk.dataset.pk,pk.dataset.person,()=>coModal(r,back))}
     const pb=ev.target.closest('[data-person]');if(pb){closeModal();$('pq').value=pb.dataset.person;document.querySelector('#v-prosp nav.tabs [data-v=socios]').click();psearch();return}
     const ab=ev.target.closest('[data-addco]');if(ab){addLeads([{r,phones,email:r[C.email]}]);closeModal()}});
 }
-document.addEventListener('click',e=>{const t=e.target.closest('[data-tosoc]');if(t){$('pq').value=t.dataset.tosoc;document.querySelector('#v-prosp nav.tabs [data-v=socios]').click();psearch()}});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tosoc]');if(t&&t.dataset.tosk){e.preventDefault();personModal(t.dataset.tosk,t.dataset.tosoc);return}if(t){$('pq').value=t.dataset.tosoc;document.querySelector('#v-prosp nav.tabs [data-v=socios]').click();psearch()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!b)return;const r=rowOf(b.dataset.co);if(r)coModal(r)});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-loadco]');if(!b)return;const cc=MTC.find(x=>x[0]===b.dataset.city);toast('Carregando '+(cc?cc[1]:'cidade')+'…');await loadCity(b.dataset.city,true);const r=rowOf(b.dataset.loadco);if(r)coModal(r);else toast('Não encontrei essa empresa.')});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mtdel]');if(!b)return;e.preventDefault();unloadCity(b.dataset.mtdel)});
