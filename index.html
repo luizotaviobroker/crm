@@ -451,7 +451,9 @@ button.lnk.pobsed{border:0;background:none;color:var(--accent);font:inherit;font
 :is(#v-prosp,#prospHome) .mode-listas .empgrp .gbody>*:not(.keep){display:none}
 :is(#v-prosp,#prospHome) .modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}
 :is(#v-prosp,#prospHome) .modal[hidden]{display:none}
-:is(#v-prosp,#prospHome) .mcard{background:var(--panel);border-radius:var(--r);padding:18px;width:min(460px,100%);display:grid;gap:12px;max-height:90vh;overflow:auto}
+:is(#v-prosp,#prospHome) .mcard{background:var(--panel);border-radius:var(--r);padding:18px;width:min(460px,100%);display:grid;gap:12px;max-height:calc(100dvh - 40px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+:is(#v-prosp,#prospHome) .modal{z-index:400;overscroll-behavior:contain;touch-action:none}
+html.mlock,html.mlock body{overflow:hidden!important}
 :is(#v-prosp,#prospHome) .mcard h2{margin:0}
 :is(#v-prosp,#prospHome) .mcard .fields{display:grid;align-items:center}
 :is(#v-prosp,#prospHome) .mcard .fields label{font-size:14px}
@@ -1731,8 +1733,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.74';
+const APP_VER='4.75';
 const VERSOES=[
+ ['4.75','16/12/2026','Janela de empresas/sócios: o dedo rola a janela e não mais a tela de trás; tocar fora da janela fecha'],
  ['4.74','16/12/2026','+N empresas abre uma janela com as empresas da pessoa; tocar numa empresa mostra os dados e os sócios; Voltar e Fechar retornam para onde você estava'],
  ['4.73','14/12/2026','Resumo: pesquisa geral no topo (empresa, pessoa ou telefone) em todos os contatos já trabalhados, com Enviar ao CRM'],
  ['4.72','08/12/2026','Métricas: tempo de trabalho (ativo e do 1º ao último registro) para hoje, ontem, semana, mês ou período escolhido'],
@@ -2706,7 +2709,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('.copy');if
 const fmtDT=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 // dia local (AAAA-MM-DD) com memória: rápido mesmo com milhares de ligações
 const dayOf=(()=>{const C=new Map();return iso=>{let v=C.get(iso);if(v===undefined){const d=new Date(iso);v=isNaN(d)?'Invalid Date':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(C.size>300000)C.clear();C.set(iso,v)}return v}})();
-function modal(html,on){const m=document.getElementById('p_modal'),c=document.getElementById('p_mcard');c.innerHTML=html;m.hidden=false;c.onclick=on}
+// janela por cima: trava a tela de trás (no iPhone o dedo rolava o CRM atrás da janela)
+let MLOCK_Y=null;
+function mLock(on){const b=document.body;if(on){if(MLOCK_Y!==null)return;MLOCK_Y=window.scrollY;document.documentElement.classList.add('mlock');b.style.position='fixed';b.style.top=-MLOCK_Y+'px';b.style.left='0';b.style.right='0'}
+  else{if(MLOCK_Y===null)return;document.documentElement.classList.remove('mlock');b.style.position='';b.style.top='';b.style.left='';b.style.right='';window.scrollTo(0,MLOCK_Y);MLOCK_Y=null}}
+function modal(html,on){const m=document.getElementById('p_modal'),c=document.getElementById('p_mcard');c.innerHTML=html;c.scrollTop=0;m.hidden=false;c.onclick=on;mLock(true)}
+setTimeout(()=>{const m=document.getElementById('p_modal');if(!m)return;m.addEventListener('touchmove',e=>{if(!e.target.closest('#p_mcard'))e.preventDefault()},{passive:false});
+  m.addEventListener('click',e=>{if(e.target===m)closeModal()});new MutationObserver(()=>{if(m.hidden)mLock(false)}).observe(m,{attributes:true,attributeFilter:['hidden']})},0);
 function closeModal(){document.getElementById('p_modal').hidden=true}
 // ---------- bases (Receita + listas importadas)
 let FOFF=new Set(),COFF=new Set(),LISTAS=[],BASE='rf',LISTA='';
