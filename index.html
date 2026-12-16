@@ -853,7 +853,7 @@ nav.side .foot .verb:hover{text-decoration-color:currentColor}
 @media (max-width:600px){#v-trabalho.qopen .mtitle{display:none}}
 .kanban:where(:not(#v-prosp *):not(#prospHome *)){overscroll-behavior-x:contain}.kcol:where(:not(#v-prosp *):not(#prospHome *)) .kbody{overscroll-behavior-x:auto;overscroll-behavior-y:none}.dpanel,.dright .feed{overscroll-behavior:contain}
 html,body{overscroll-behavior-y:none}
-.naoh{margin:10px 0 6px;font-size:15px}.padins{margin:8px 0 10px;padding-left:18px;display:grid;gap:6px;font-size:15px}.padbox h4{margin:16px 0 6px;font-size:15px}.padt{width:100%;border-collapse:collapse;font-size:13.5px}.padt th{text-align:right;font-weight:600;color:var(--muted);padding:4px 6px}.padt th:first-child{text-align:left}.padt td{padding:5px 6px;border-top:1px solid var(--line)}.padt td.num{text-align:right;white-space:nowrap;position:relative}.padt td.num i{position:absolute;right:0;top:20%;bottom:20%;background:rgba(34,120,90,.12);border-radius:3px;z-index:-1}.padt td.best{font-weight:800;color:#15803d}.padt td:first-child{overflow-wrap:anywhere}.mtop{position:sticky;top:-1px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel,#fff);padding:6px 0 8px;margin-bottom:4px}.rsqall{max-width:640px;margin:4px 0 8px}.rsqhead{margin:4px 0 8px}.rsqhead .lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;margin-left:8px}.rsqitem{margin-bottom:12px}#p_rsQRes:not(:empty){padding-bottom:12px;margin-bottom:12px;border-bottom:2px solid var(--line)}.hojew{margin-top:12px;font-size:16px;color:var(--muted)}.hojew b{color:var(--ink,#111);font-size:18px}.naonum{margin-bottom:4px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
+.naoh{margin:10px 0 6px;font-size:15px}.mtop{position:sticky;top:-1px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel,#fff);padding:6px 0 8px;margin-bottom:4px}.rsqall{max-width:640px;margin:4px 0 8px}.rsqhead{margin:4px 0 8px}.rsqhead .lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;margin-left:8px}.rsqitem{margin-bottom:12px}#p_rsQRes:not(:empty){padding-bottom:12px;margin-bottom:12px;border-bottom:2px solid var(--line)}.hojew{margin-top:12px;font-size:16px;color:var(--muted)}.hojew b{color:var(--ink,#111);font-size:18px}.naonum{margin-bottom:4px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
 .fdbox{display:grid;gap:8px;padding:10px;border:1px dashed var(--accent);border-radius:10px;margin-top:6px}.fdbox[hidden]{display:none}.fdbox input[type=date],.fdbox input[type=time]{width:auto}
 .act .top .hora{flex:0 0 auto;border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:800;font-size:15px;border-radius:8px;padding:2px 9px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .listq{margin:0 0 10px}.listq input{width:100%;font-size:16px;padding:12px 14px;border-radius:12px}
@@ -1235,7 +1235,6 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
     <details class="naobox rsg" data-rg="sem"><summary><b>Sem interesse</b> <span class="ncount" data-rc="sem"></span></summary><div class="dialist" data-rl="sem"></div></details>
     <details class="naobox rsg" data-rg="errado"><summary><b>Número errado</b> <span class="ncount" data-rc="errado"></span></summary><div class="dialist" data-rl="errado"></div></details>
     <details class="naobox rsg" data-rg="all"><summary><b>Todas as ligações</b> <span class="hint">— uma linha por ligação</span> <span class="ncount" data-rc="all"></span></summary><div class="dialist" data-rl="all"></div></details>
-    <details class="naobox padbox" id="p_padBox"><summary><b>📊 Padrões de resultado</b> <span class="hint">— todos os contatos desde o início: quem atende e quem agenda</span></summary><div id="p_pad"><div class="hint">Calculando…</div></div></details>
   </section>
 
   <section class="view" id="p_v-socios" hidden>
@@ -1734,9 +1733,8 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.76';
+const APP_VER='4.75';
 const VERSOES=[
- ['4.76','16/12/2026','Resumo: Padrões de resultado — taxa de atendimento e agendamento por perfil de empresa, capital, idade, porte, sócio, telefone, horário, dia e bairro, com todos os contatos'],
  ['4.75','16/12/2026','Janela de empresas/sócios: o dedo rola a janela e não mais a tela de trás; tocar fora da janela fecha'],
  ['4.74','16/12/2026','+N empresas abre uma janela com as empresas da pessoa; tocar numa empresa mostra os dados e os sócios; Voltar e Fechar retornam para onde você estava'],
  ['4.73','14/12/2026','Resumo: pesquisa geral no topo (empresa, pessoa ou telefone) em todos os contatos já trabalhados, com Enviar ao CRM'],
@@ -3289,60 +3287,6 @@ function inRS(iso){const d=new Date(iso).toLocaleDateString('sv');return d>=RS.f
 function rsCalls(){const out=[];for(const L of Object.values(LEADS)){if(!L||!L.hist)continue;for(const h of L.hist){if(h&&h.t&&inRS(h.t))out.push({L,h})}}return out.sort((a,b)=>b.h.t.localeCompare(a.h.t))}
 function rsMsgs(){const out=[];for(const L of Object.values(LEADS)){if(!L||!Array.isArray(L.disp))continue;for(const t of L.disp){if(t&&inRS(t))out.push({L,h:{t,s:'disp'}})}}return out.sort((a,b)=>b.h.t.localeCompare(a.h.t))}
 const rsWhen=t=>{const d=new Date(t);return (RS.from===RS.to?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' ')+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
-
-// ===== Padrões: cruza o resultado das ligações com o perfil da empresa (todos os contatos, sem filtro de período) =====
-let SEGMAP=null;
-function segOf(cnae){if(!SEGMAP){SEGMAP=new Map();SEGS.forEach(([n,cs])=>cs.forEach(c=>{if(!SEGMAP.has(c))SEGMAP.set(c,n)}))}return SEGMAP.get(cnae)||null}
-const CALLST=new Set(['nao','atendeu','sem','retornar','agendou','errado']);
-function padroes(){const box=$('pad');if(!box)return;
-  const leads=[],calls=[];
-  for(const L of Object.values(LEADS)){const H=(L.hist||[]).filter(h=>h&&CALLST.has(h.s)&&h.t).sort((a,b)=>a.t<b.t?-1:1);if(!H.length)continue;
-    const r=rowOf(L.cnpj)||null;const fal=H.some(h=>FAL(h.s)),ag=H.some(h=>h.s==='agendou');
-    leads.push({L,r,H,fal,ag});
-    H.forEach((h,i)=>{const d=new Date(h.t);calls.push({h:d.getHours(),wd:d.getDay(),n:i+1,prevNao:i>0&&H.slice(0,i).every(x=>x.s==='nao'),fal:FAL(h.s),ag:h.s==='agendou'})})}
-  if(!leads.length){box.innerHTML='<div class="hint">Ainda não há ligações registradas.</div>';return}
-  const pc=(a,b)=>b?(a/b*100):0,f1=x=>x.toFixed(1).replace('.',',')+'%';
-  const T={n:leads.length,c:calls.length,f:leads.filter(x=>x.fal).length,a:leads.filter(x=>x.ag).length};
-  const grp=(rows,key,MIN)=>{const g=new Map();for(const x of rows){const k=key(x);if(k==null||k==='')continue;let o=g.get(k);if(!o)g.set(k,o={k,n:0,f:0,a:0});o.n++;if(x.fal)o.f++;if(x.ag)o.a++}return [...g.values()].filter(o=>o.n>=(MIN||1))};
-  const capb=x=>{const c=+(x.L.capital||(x.r&&x.r[C.cap])||0);return c<5e4?'1. até R$ 50 mil':c<1e5?'2. R$ 50–100 mil':c<5e5?'3. R$ 100–500 mil':c<1e6?'4. R$ 500 mil–1 mi':'5. acima de R$ 1 mi'};
-  const idb=x=>{if(!x.r||!x.r[C.ini])return null;const a=new Date().getFullYear()-+String(x.r[C.ini]).slice(0,4);return a<3?'1. menos de 3 anos':a<5?'2. 3 a 5 anos':a<10?'3. 5 a 10 anos':a<20?'4. 10 a 20 anos':'5. mais de 20 anos'};
-  const porteb=x=>!x.r?null:x.r[C.mei]?'MEI':(PORTE[x.r[C.porte]]||null);
-  const telb=x=>{const t=(x.L.tels||[])[0];if(!t)return null;return (t.cel?'Celular':'Fixo')+(t.s==='d'?' · provável dono':t.s==='e'?' · da empresa':t.s==='c'?' · contador':'')};
-  const segb=x=>{if(!x.r)return null;if(x.r[27]!=='Receita Federal')return 'Lista: '+x.r[27];return segOf(x.r[C.cnae])||'Outros: '+String(META.cnaes[x.r[C.cnae]]||x.r[C.cnae]).slice(0,40)};
-  const socb=x=>{if(!x.r)return null;const S=x.r[C.soc]||[];const me=norm(x.L.socio||'').split(' ')[0];const s=S.find(s=>me&&norm(s[0]).startsWith(me))||S[0];return s&&s[2]?s[2]+' anos':null};
-  const fonteb=x=>!x.r?null:x.r[27]==='Receita Federal'?'Receita Federal':'Listas importadas';
-  const WD=['dom','seg','ter','qua','qui','sex','sáb'];
-  const tbl=(title,rows,opt={})=>{const MIN=opt.min||20;let R=rows.filter(o=>o.n>=MIN);if(!R.length)return '';
-    R.sort(opt.sort||((a,b)=>b.n-a.n));if(opt.top)R=R.slice(0,opt.top);
-    const bf=Math.max(...R.map(o=>pc(o.f,o.n))),ba=Math.max(...R.filter(o=>o.n>=Math.max(MIN,40)).map(o=>pc(o.a,o.n)),0);
-    return `<h4>${title}</h4><table class="padt"><thead><tr><th></th><th>${opt.calls?'ligações':'contatos'}</th><th>atendeu</th><th>agendou</th></tr></thead><tbody>${R.map(o=>{const pf=pc(o.f,o.n),pa=pc(o.a,o.n);
-      return `<tr><td>${esc(String(o.k).replace(/^\d\. /,''))}</td><td class="num">${o.n}</td><td class="num${pf===bf?' best':''}"><i style="width:${Math.min(100,pf*2)}%"></i>${f1(pf)}</td><td class="num${pa===ba&&o.a>=2&&o.n>=40?' best':''}">${o.a?f1(pa)+' <small>('+o.a+')</small>':'—'}</td></tr>`}).join('')}</tbody></table>`};
-  // religar: quem nunca atendeu
-  const nunca=leads.filter(x=>!x.fal&&x.H.every(h=>h.s==='nao'));const uma=nunca.filter(x=>x.H.length===1).length;
-  const rec=calls.filter(c=>c.n>1&&c.prevNao),recF=rec.filter(c=>c.fal).length;
-  // frases-resumo
-  const best=(rows,min,fn)=>rows.filter(o=>o.n>=min).sort((a,b)=>fn(b)-fn(a))[0];
-  const hrs=grp(calls,c=>c.h),bh=best(hrs,40,o=>pc(o.f,o.n)),wh=hrs.filter(o=>o.n>=40).sort((a,b)=>pc(a.f,a.n)-pc(b.f,b.n))[0];
-  const segs=grp(leads,segb),bs=best(segs,30,o=>o.a>=2?pc(o.a,o.n):-1);
-  const caps=grp(leads,capb),bc=best(caps,30,o=>pc(o.a,o.n)+pc(o.f,o.n)/100);
-  const ins=[`<b>${T.c}</b> ligações para <b>${T.n}</b> empresas → <b>${f1(pc(T.f,T.n))}</b> atenderam e <b>${T.a}</b> agendaram (<b>${f1(pc(T.a,T.n))}</b>). Em média, <b>1 agendamento a cada ${T.a?Math.round(T.c/T.a):'—'} ligações</b>; de quem atende, ${f1(pc(T.a,T.f))} agenda.`,
-    bh&&wh?`Horário que mais atende: <b>${bh.k}h</b> (${f1(pc(bh.f,bh.n))}); o que menos atende: <b>${wh.k}h</b> (${f1(pc(wh.f,wh.n))}).`:'',
-    bs&&bs.a>=2?`Perfil que mais agenda: <b>${esc(bs.k)}</b> — ${bs.a} agendamentos em ${bs.n} contatos (${f1(pc(bs.a,bs.n))}).`:'',
-    bc?`Faixa de capital com melhor resultado: <b>${esc(bc.k.replace(/^\d\. /,''))}</b> (atende ${f1(pc(bc.f,bc.n))}, agenda ${f1(pc(bc.a,bc.n))}).`:'',
-    `<b>${nunca.length}</b> empresas nunca atenderam${uma?` — <b>${uma}</b> com uma tentativa só`:''}.${rec.length>=20?` Quando você religa para quem não atendeu, <b>${f1(pc(recF,rec.length))}</b> atendem (${rec.length} religações).`:' Ainda há poucas religações para medir quanto rende ligar de novo.'}`].filter(Boolean);
-  box.innerHTML=`<ul class="padins">${ins.map(x=>`<li>${x}</li>`).join('')}</ul>
-    <p class="hint">"Atendeu" = falou com alguém (atendeu, retornar, agendou ou sem interesse). Grupos com menos de 20 contatos ficam de fora; % de agendamento com poucos casos pode ser sorte — olhe o número entre parênteses.</p>
-    ${tbl('Perfil de empresa',segs,{min:20,sort:(a,b)=>b.a-a.a||(b.f/b.n)-(a.f/a.n)})}
-    ${tbl('Capital social',caps,{sort:(a,b)=>a.k.localeCompare(b.k)})}
-    ${tbl('Idade da empresa',grp(leads,idb),{sort:(a,b)=>a.k.localeCompare(b.k)})}
-    ${tbl('Porte',grp(leads,porteb))}
-    ${tbl('Idade do sócio',grp(leads,socb),{sort:(a,b)=>a.k.localeCompare(b.k)})}
-    ${tbl('Telefone ligado',grp(leads,telb))}
-    ${tbl('Fonte',grp(leads,fonteb))}
-    ${tbl('Horário da ligação',hrs,{calls:1,sort:(a,b)=>a.k-b.k}).replace(/<td>(\d+)<\/td>/g,'<td>$1h</td>')}
-    ${tbl('Dia da semana',grp(calls,c=>c.wd),{calls:1,sort:(a,b)=>a.k-b.k}).replace(/<td>(\d)<\/td>/g,(m,d)=>'<td>'+WD[+d]+'</td>')}
-    ${tbl('Bairro (os 15 com mais contatos)',grp(leads,x=>x.L.bairro?titleCase(String(x.L.bairro).replace(/^bairro\s+/i,'')):null),{top:15})}`}
-setTimeout(()=>{const d=document.getElementById('p_padBox');if(d)d.addEventListener('toggle',()=>{if(d.open)setTimeout(padroes,30)})},0);
 // pesquisa geral do Resumo: acha qualquer contato já trabalhado (ligação, disparo, lista), de qualquer data
 function rsLast(L){let t='';(L.hist||[]).forEach(h=>{if(h.t>t)t=h.t});(L.disp||[]).forEach(x=>{if(x>t)t=x});return t||L.add||L.upd||''}
 function rsSearch(){const box=$('rsQRes');if(!box)return;const q=$('rsQ').value||'';if(q.trim().length<2){box.innerHTML='';return}
