@@ -853,7 +853,7 @@ nav.side .foot .verb:hover{text-decoration-color:currentColor}
 @media (max-width:600px){#v-trabalho.qopen .mtitle{display:none}}
 .kanban:where(:not(#v-prosp *):not(#prospHome *)){overscroll-behavior-x:contain}.kcol:where(:not(#v-prosp *):not(#prospHome *)) .kbody{overscroll-behavior-x:auto;overscroll-behavior-y:none}.dpanel,.dright .feed{overscroll-behavior:contain}
 html,body{overscroll-behavior-y:none}
-.naoh{margin:10px 0 6px;font-size:15px}.mtop{position:sticky;top:-1px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel,#fff);padding:6px 0 8px;margin-bottom:4px}.rsqall{max-width:640px;margin:4px 0 8px}.rsqhead{margin:4px 0 8px}.rsqhead .lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;margin-left:8px}.rsqitem{margin-bottom:12px}#p_rsQRes:not(:empty){padding-bottom:12px;margin-bottom:12px;border-bottom:2px solid var(--line)}.hojew{margin-top:12px;font-size:16px;color:var(--muted)}.hojew b{color:var(--ink,#111);font-size:18px}.naonum{margin-bottom:4px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
+.naoh{margin:10px 0 6px;font-size:15px}.kcard .ktags span.hubok{background:#dcfce7!important;color:#15803d!important;font-weight:700;border-color:#86efac!important}.hubrow{margin:6px 0 2px}.hubrow .hubon{background:#dcfce7;color:#15803d;border-color:#86efac;font-weight:700}.mtop{position:sticky;top:-1px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel,#fff);padding:6px 0 8px;margin-bottom:4px}.rsqall{max-width:640px;margin:4px 0 8px}.rsqhead{margin:4px 0 8px}.rsqhead .lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;margin-left:8px}.rsqitem{margin-bottom:12px}#p_rsQRes:not(:empty){padding-bottom:12px;margin-bottom:12px;border-bottom:2px solid var(--line)}.hojew{margin-top:12px;font-size:16px;color:var(--muted)}.hojew b{color:var(--ink,#111);font-size:18px}.naonum{margin-bottom:4px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
 .fdbox{display:grid;gap:8px;padding:10px;border:1px dashed var(--accent);border-radius:10px;margin-top:6px}.fdbox[hidden]{display:none}.fdbox input[type=date],.fdbox input[type=time]{width:auto}
 .act .top .hora{flex:0 0 auto;border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:800;font-size:15px;border-radius:8px;padding:2px 9px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .listq{margin:0 0 10px}.listq input{width:100%;font-size:16px;padding:12px 14px;border-radius:12px}
@@ -1717,7 +1717,7 @@ function kcard(c){
   const tags=[...(c.emp||[]),c.cic?'CIC '+c.cic:'',c.perfil||''].filter(Boolean);
   const nu=(c.updates||[]).length;
   return `<div class="kcard" data-id="${c.id}" data-open="${c.id}">
-   ${tags.length?`<div class="ktags">${tags.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+   ${tags.length||c.hub?`<div class="ktags">${c.hub?`<span class="hubok" title="Já atendido · registrado no Hub em ${esc(fmtD(c.hub.slice(0,10)))}">✓ Atendido</span>`:''}${tags.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
    <div class="nm">${esc(c.nome)}</div>
    ${c.proximo||nu?`<div class="kfoot">${c.proximo?`<span class="kdate${late?' late':hoje?' hoje':''}" title="Próximo contato">◷ ${dt}</span>`:''}${nu?`<span class="kcom" title="Atualizações">💬 ${nu}</span>`:''}</div>`:''}</div>`;
 }
@@ -1733,8 +1733,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.77';
+const APP_VER='4.78';
 const VERSOES=[
+ ['4.78','17/12/2026','Ficha do cliente: botão Já atendido (registrado no Hub); cartão mostra o selo ✓ Atendido'],
  ['4.77','16/12/2026','Retirado o quadro Padrões de resultado do Resumo'],
  ['4.75','16/12/2026','Janela de empresas/sócios: o dedo rola a janela e não mais a tela de trás; tocar fora da janela fecha'],
  ['4.74','16/12/2026','+N empresas abre uma janela com as empresas da pessoa; tocar numa empresa mostra os dados e os sócios; Voltar e Fechar retornam para onde você estava'],
@@ -2019,6 +2020,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-uedit],[da
     c.updates=c.updates.map((x,k)=>k===i?Object.assign({},x,{txt:t.slice(0,3000),tipo:tp,ed:new Date().toISOString()}):x);save(c);renderAll();openDrawer(c.id)}});
 // ---------- ficha do cliente
 let curId=null;
+// "Já atendido": marca que o atendimento deste cliente já foi registrado no Hub da Ginco (fica no cartão mesmo se for para Desistente/Demandas)
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hubok]');if(!b||!curId||!CLI[curId])return;e.preventDefault();
+  const c=Object.assign({},CLI[curId]),now=new Date().toISOString();if(c.hub){c.hub='';c.updates=(c.updates||[]).concat([{t:now,tipo:'comentario',txt:'Desmarcado como atendido no Hub.'}])}
+  else{c.hub=now;c.updates=(c.updates||[]).concat([{t:now,tipo:'comentario',txt:'Atendimento registrado no Hub da Ginco.'}])}
+  save(c);openDrawer(curId);renderAll()});
 function openDrawer(id,tab){if(id!==window.__lastDr){NXEDIT=false;NXDONE=null;window.__lastDr=id}
   const c=CLI[id];if(!c)return;curId=id;closePop();
   const BASIC=['etapa','emp','cic','origem'],SKIP=['updates','atend','obs','proximo'];
@@ -2029,6 +2035,7 @@ function openDrawer(id,tab){if(id!==window.__lastDr){NXEDIT=false;NXDONE=null;wi
   $('dpanel').innerHTML=`<div class="dh"><input type="text" id="dName" value="${esc(c.nome)}" aria-label="Nome do cliente"><button class="btn sm" type="button" data-copy="${esc(c.nome)}">Copiar</button><button class="btn sm" type="button" data-closed>✕ Fechar</button></div>
    <div class="dcol">
    <div class="telrow">${c.cel?`<span class="mono dtel">${fmtTel(c.cel)}</span><button class="btn sm primary" type="button" data-copy="${dial(c.cel)}">Copiar</button><a class="btn sm" href="https://wa.me/55${c.cel}" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm ghost" type="button" data-teledit>✎ Editar</button>`:`<label class="hint" for="dTel">Telefone</label><input type="tel" id="dTel" data-fe="cel" placeholder="(65) 9 9999-9999" style="max-width:220px">`}</div>
+   <div class="hubrow">${c.hub?`<button type="button" class="btn sm hubon" data-hubok title="Toque para desmarcar">✓ Já atendido · registrado no Hub em ${esc(fmtD(c.hub.slice(0,10)))}</button>`:`<button type="button" class="btn sm ghost" data-hubok>☐ Marcar como já atendido (registrado no Hub)</button>`}</div>
    <div class="box"><div class="bh"><h2>Resumo do cliente</h2><span class="hint">salva sozinho</span></div><textarea data-fe="obs" id="dResumo" placeholder="Quem é, o que procura, faixa de valor, momento de compra…">${esc(c.obs||'')}</textarea></div>
    <div class="box nxbox" id="nxBox"><div class="bh"><h2>Próxima atividade</h2><span class="hint">vai para a agenda</span></div>
      ${c.proximo&&!NXEDIT?`<div class="nxcur"><div><b>${{visita:'Visita',retorno:'Retorno',fup:'Follow-up'}[proxTipo(c)]}</b> · ${new Date(c.proximo+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}${c.proxH?' · '+c.proxH:''}${c.proximo<today()?' <span class="late">atrasada</span>':''}</div>
