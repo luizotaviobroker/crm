@@ -853,7 +853,7 @@ nav.side .foot .verb:hover{text-decoration-color:currentColor}
 @media (max-width:600px){#v-trabalho.qopen .mtitle{display:none}}
 .kanban:where(:not(#v-prosp *):not(#prospHome *)){overscroll-behavior-x:contain}.kcol:where(:not(#v-prosp *):not(#prospHome *)) .kbody{overscroll-behavior-x:auto;overscroll-behavior-y:none}.dpanel,.dright .feed{overscroll-behavior:contain}
 html,body{overscroll-behavior-y:none}
-.naoh{margin:10px 0 6px;font-size:15px}.kcard .ktags span.hubok{background:#dcfce7!important;color:#15803d!important;font-weight:700;border-color:#86efac!important}.hubrow{margin:6px 0 2px}.hubrow .hubon{background:#dcfce7;color:#15803d;border-color:#86efac;font-weight:700}.mtop{position:sticky;top:-1px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel,#fff);padding:6px 0 8px;margin-bottom:4px}.rsqall{max-width:640px;margin:4px 0 8px}.rsqhead{margin:4px 0 8px}.rsqhead .lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;margin-left:8px}.rsqitem{margin-bottom:12px}#p_rsQRes:not(:empty){padding-bottom:12px;margin-bottom:12px;border-bottom:2px solid var(--line)}.hojew{margin-top:12px;font-size:16px;color:var(--muted)}.hojew b{color:var(--ink,#111);font-size:18px}.naonum{margin-bottom:4px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
+.naoh{margin:10px 0 6px;font-size:15px}.dfil{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 8px}.dfl{font-size:13px;color:var(--muted);font-weight:600;margin-right:2px}.dfil button{font:inherit;font-size:13px;font-weight:600;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer}.dfil button b{opacity:.7;margin-left:2px}.dfil button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}.dfil button.late:not([aria-pressed="true"]){border-color:#fca5a5;color:#b91c1c}.dfday{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}.dfday.on{border-color:var(--accent)}.dfday input{font:inherit;font-size:13px;border:0;background:transparent;min-width:0;max-width:140px}.kcard .ktags span.hubok{background:#dcfce7!important;color:#15803d!important;font-weight:700;border-color:#86efac!important}.hubrow{margin:6px 0 2px}.hubrow .hubon{background:#dcfce7;color:#15803d;border-color:#86efac;font-weight:700}.mtop{position:sticky;top:-1px;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel,#fff);padding:6px 0 8px;margin-bottom:4px}.rsqall{max-width:640px;margin:4px 0 8px}.rsqhead{margin:4px 0 8px}.rsqhead .lnk{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;margin-left:8px}.rsqitem{margin-bottom:12px}#p_rsQRes:not(:empty){padding-bottom:12px;margin-bottom:12px;border-bottom:2px solid var(--line)}.hojew{margin-top:12px;font-size:16px;color:var(--muted)}.hojew b{color:var(--ink,#111);font-size:18px}.naonum{margin-bottom:4px}.naoq{width:100%;max-width:520px;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:6px 0}.naosent{margin-top:14px}.naosent>summary{cursor:pointer;padding:8px 0;font-size:15px}
 .fdbox{display:grid;gap:8px;padding:10px;border:1px dashed var(--accent);border-radius:10px;margin-top:6px}.fdbox[hidden]{display:none}.fdbox input[type=date],.fdbox input[type=time]{width:auto}
 .act .top .hora{flex:0 0 auto;border:2px solid var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:800;font-size:15px;border-radius:8px;padding:2px 9px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .listq{margin:0 0 10px}.listq input{width:100%;font-size:16px;padding:12px 14px;border-radius:12px}
@@ -1008,6 +1008,7 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
         </div>
         <span class="hint" id="count"></span>
       </div>
+      <div class="dfil" id="dFil" role="group" aria-label="Filtrar pelo próximo contato"></div>
       <div class="chips" id="chips"></div>
       <div id="tableView"><div class="tablewrap"><table class="grid" id="grid"></table></div></div>
       <div id="kanbanView" hidden><div class="kanban" id="kanban"></div></div>
@@ -1313,7 +1314,7 @@ const DEFAULT_COLS=[
  {id:'previsao',label:'Previsão de fechamento',type:'data',show:false,hidden:true},
  {id:'obs',label:'Observações',type:'textolongo',show:false},
 ];
-const ETAPAS_ATIVAS=['Demandas','Agendou','Visitou','Foi na área/maquete','Proposta'];
+const ETAPAS_ATIVAS=['Demandas','Em contato','Agendou','Visitou','Foi na área/maquete','Proposta'];
 const PEND=['Visitou','Foi na área/maquete','Proposta'];
 let COLS=JSON.parse(JSON.stringify(DEFAULT_COLS)).filter(c=>c.id!=='previsao');
 {const ec=COLS.find(c=>c.id==='etapa');if(ec&&!ec.options.some(o=>o.v==='Em contato'))ec.options.splice(1,0,{v:'Em contato',c:'#f59e0b'})}
@@ -1651,12 +1652,27 @@ $('mNext').addEventListener('click',()=>{month=new Date(month.getFullYear(),mont
 // ---------- MEU TRABALHO
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',x===b));try{localStorage.setItem('crm_v',view)}catch(e){}renderTrabalho()}));
 function passFilters(c){for(const [id,vals] of Object.entries(filters)){if(!vals.length)continue;const v=getV(c,id);if(Array.isArray(v)){if(!v.some(x=>vals.includes(x)))return false}else if(!vals.includes(v||'(vazio)'))return false}return true}
+// filtro rápido pelo próximo contato (Kanban e Tabela): atrasados, hoje, amanhã, semana, sem data ou um dia escolhido
+let DF=(()=>{try{return localStorage.getItem('crm_df')||'todos'}catch(e){return 'todos'}})(),DFDAY='';
+const addD=(n)=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv')};
+function dfPass(c,f){const t=today(),p=c.proximo||'';switch(f||DF){
+  case 'atraso':return !!p&&p<t&&ETAPAS_ATIVAS.includes(c.etapa);
+  case 'hoje':return p===t;case 'amanha':return p===addD(1);
+  case 'semana':return !!p&&p>=t&&p<=addD(7);case 'sem':return !p;
+  case 'dia':return !!DFDAY&&p===DFDAY;default:return true}}
+function renderDF(base){const box=$('dFil');if(!box)return;const n=k=>base.filter(c=>dfPass(c,k)).length;
+  const B=(k,l)=>`<button type="button" data-df="${k}" aria-pressed="${DF===k}"${k==='atraso'&&n(k)?' class="late"':''}>${l}${k==='todos'?'':` <b>${n(k)}</b>`}</button>`;
+  box.innerHTML=`<span class="dfl">Próximo contato:</span>${B('todos','Todos')}${B('atraso','Atrasados')}${B('hoje','Hoje')}${B('amanha','Amanhã')}${B('semana','Próximos 7 dias')}${B('sem','Sem data')}<label class="dfday${DF==='dia'?' on':''}">📅 <input type="date" id="dfDay" value="${DFDAY}" aria-label="Escolher um dia"></label>${DF==='dia'&&DFDAY?` <b>${n('dia')}</b>`:''}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-df]');if(!b)return;DF=b.dataset.df;if(DF!=='dia')DFDAY='';try{localStorage.setItem('crm_df',DF)}catch(x){}renderTrabalho()});
+document.addEventListener('change',e=>{if(e.target.id!=='dfDay')return;DFDAY=e.target.value;DF=DFDAY?'dia':'todos';renderTrabalho()});
 function visibleRows(){
   const q=norm($('q').value.trim());
+  const base=[];
   let rows=Object.values(CLI).filter(c=>{
     if((c.area==='meta')!==(WORK_AREA==='meta'))return false;
     if(q&&!norm([c.nome,c.empresa,c.cel,c.obs,c.cic].join(' ')).includes(q.replace(/\s/g,'')) && !norm([c.nome,c.empresa,c.obs,c.cic].join(' ')).includes(q))return false;
-    return passFilters(c)});
+    if(!passFilters(c))return false;base.push(c);return dfPass(c)});
+  renderDF(base);
   if(sortCol){const cd=colById(sortCol)||{type:'texto'};const key=c=>{const v=sortCol==='nome'?c.nome:getV(c,sortCol);if(Array.isArray(v))return v.join(',');if(cd.type==='status'){const i=(cd.options||[]).findIndex(o=>o.v===v);return i<0?999:i}return v??''};
     const isNum=['moeda','numero','atendcount','updates','status'].includes(cd.type);
     rows.sort((a,b)=>{const x=key(a),y=key(b);const ex=(x===''||x==null),ey=(y===''||y==null);if(ex!==ey)return ex?1:-1;return (isNum?(+x)-(+y):String(x).localeCompare(String(y),'pt-BR'))*sortDir});return rows}
@@ -1733,8 +1749,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.78';
+const APP_VER='4.79';
 const VERSOES=[
+ ['4.79','17/12/2026','Meu trabalho e Leads Meta: filtro pelo próximo contato (Atrasados, Hoje, Amanhã, Próximos 7 dias, Sem data ou um dia escolhido)'],
  ['4.78','17/12/2026','Ficha do cliente: botão Já atendido (registrado no Hub); cartão mostra o selo ✓ Atendido'],
  ['4.77','16/12/2026','Retirado o quadro Padrões de resultado do Resumo'],
  ['4.75','16/12/2026','Janela de empresas/sócios: o dedo rola a janela e não mais a tela de trás; tocar fora da janela fecha'],
