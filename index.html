@@ -1414,10 +1414,11 @@ function hubImport(recs){const nz=s=>norm(String(s||'')).replace(/\s+/g,' ').tri
   for(const c of Object.values(CLI)){const t=String(c.cel||'').replace(/\D/g,'');if(t.length>=8)(byTel[t.slice(-8)]=byTel[t.slice(-8)]||[]).push(c.id);const k=nz(c.nome);if(k)(byNome[k]=byNome[k]||[]).push(c.id)}
   const EMP={'Barcelona':'Florais Barcelona','Sevilha':'Florais Sevilha','Madri':'Florais Madri','Cidade Jardim':'Cidade Jardim','Zurique':'Zurique','do Cerrado':'Florais do Cerrado','Manhattan':'Manhattan','Bosque':'Ginco Bosque','Pérola':'Florais Pérola','Safira':'Florais Safira','Chapada':'Florais Chapada','Esmeralda':'Florais Esmeralda'};
   const etapaDe=p=>/venda fechada/i.test(p)?'Ganho':/sem perfil/i.test(p)?'Impedido':'Visitou';
+  const pn=s=>nz(s).split(' ')[0],PRE={};for(const c of Object.values(CLI))for(const k of (c.hubKeys||[])){const p=k.split('|')[0];(PRE[p]=PRE[p]||[]).push(pn(c.nome))}
   const W={},CH=new Set(),st={novos:0,clientes:0,registros:0,jaTinha:0};
-  for(const r of recs){const [nome,tipo,prazo,,,emp,tel0,dt,hr,rel]=r;if(!dt)continue;let tel=String(tel0||'').replace(/\D/g,'');if(tel.length>=12&&tel.startsWith('55'))tel=tel.slice(2);
+  for(const r of recs){const [nome,tipo,prazo,,,emp,tel0,dt,hr,rel]=r;if(!dt)continue;let tel=String(tel0||'').replace(/\D/g,'');if(tel.length>=12&&tel.startsWith('55'))tel=tel.slice(2);if(tel.length===10)tel=tel.slice(0,2)+'9'+tel.slice(2);
     const [d,m,y]=dt.split('/').map(Number),[H,M]=(hr||'12:00').split(':').map(Number);const iso=new Date(y,m-1,d,H,M).toISOString();
-    const key='hub:'+dt+' '+hr+'|'+(tel||nz(nome));const empN=EMP[emp]||emp;
+    const key='hub:'+dt+' '+hr+'|'+(tel||nz(nome));if((PRE['hub:'+dt+' '+hr]||[]).includes(pn(nome))){st.jaTinha++;continue}const empN=EMP[emp]||emp;
     const txt='Atendimento registrado no Hub ('+[tipo,prazo,empN].filter(Boolean).join(' · ')+'): '+String(rel||'').trim();
     let id=null;if(tel.length>=8&&byTel[tel.slice(-8)])id=byTel[tel.slice(-8)][0];else if(!tel&&byNome[nz(nome)]&&byNome[nz(nome)].length===1)id=byNome[nz(nome)][0];
     if(id){const c=W[id]||(W[id]=JSON.parse(JSON.stringify(CLI[id])));c.hubKeys=c.hubKeys||[];if(c.hubKeys.includes(key)){st.jaTinha++;continue}
@@ -1773,8 +1774,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.80';
+const APP_VER='4.81';
 const VERSOES=[
+ ['4.81','17/12/2026','Hub: reconhece atendimento já importado mesmo se o telefone ou o nome vierem escritos diferente (sem duplicar)'],
  ['4.80','17/12/2026','Importação dos atendimentos do Hub da Ginco: comentários no cliente certo, selo ✓ Atendido e criação de quem não estava no CRM (sem duplicar)'],
  ['4.79','17/12/2026','Meu trabalho e Leads Meta: filtro pelo próximo contato (Atrasados, Hoje, Amanhã, Próximos 7 dias, Sem data ou um dia escolhido)'],
  ['4.78','17/12/2026','Ficha do cliente: botão Já atendido (registrado no Hub); cartão mostra o selo ✓ Atendido'],
