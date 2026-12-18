@@ -1074,6 +1074,8 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
       <aside class="filters" id="p_filters">
         <div class="fhead"><h2>Filtros</h2><button class="btn sm ghost" id="p_reset" type="button">Limpar</button></div>
 
+        <div class="perfilbox"><button class="btn primary" id="p_perfil" type="button">★ Perfil que mais agendou</button><p class="hint" style="margin:6px 0 0">Capital a partir de R$ 100 mil · aberta de 5 a 20 anos · sócio mais velho com 51–60 · sem MEI. Mantém cidade, lista e contato que você escolheu.</p></div>
+
         <details class="grp" open><summary>Pesquisas salvas</summary><div class="gbody">
           <div id="p_savedList" class="row"></div>
           <div class="two"><input type="text" id="p_saveName" placeholder="Nome da pesquisa"><button class="btn" id="p_saveBtn" type="button">Salvar</button></div>
@@ -1143,7 +1145,7 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
 
         <details class="grp rfonly" open><summary>Data de abertura</summary><div class="gbody">
           <div class="checks" id="p_dQuick">
-            <label><input type="radio" name="dq" value="all"> Todas</label><label><input type="radio" name="dq" value="old1"> Há mais de 1 ano</label><label><input type="radio" name="dq" value="old3" checked> Há mais de 3 anos</label><label><input type="radio" name="dq" value="old5"> Há mais de 5 anos</label><label><input type="radio" name="dq" value="new12"> Últimos 12 meses</label>
+            <label><input type="radio" name="dq" value="all"> Todas</label><label><input type="radio" name="dq" value="old1"> Há mais de 1 ano</label><label><input type="radio" name="dq" value="old3" checked> Há mais de 3 anos</label><label><input type="radio" name="dq" value="old5"> Há mais de 5 anos</label><label><input type="radio" name="dq" value="r520"> De 5 a 20 anos</label><label><input type="radio" name="dq" value="new12"> Últimos 12 meses</label>
           </div>
           <div class="two"><div><label class="l" for="p_dFrom">De</label><input type="date" id="p_dFrom"></div><div><label class="l" for="p_dTo">Até</label><input type="date" id="p_dTo"></div></div>
         </div></details>
@@ -1152,7 +1154,7 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
           <div><label class="l">Idade de algum sócio</label><div class="checks" id="p_idade">
             <label><input type="checkbox" value="21-30"> 21–30</label><label><input type="checkbox" value="31-40"> 31–40</label><label><input type="checkbox" value="41-50"> 41–50</label><label><input type="checkbox" value="51-60"> 51–60</label><label><input type="checkbox" value="61-70"> 61–70</label><label><input type="checkbox" value="71-80"> 71+</label>
           </div></div>
-          <div class="checks"><label><input type="checkbox" id="p_temSocio"> Só com sócio identificado</label></div>
+          <div class="checks" style="flex-direction:column;align-items:flex-start"><label><input type="checkbox" id="p_velho"> Considerar só o sócio mais velho</label><label><input type="checkbox" id="p_temSocio"> Só com sócio identificado</label></div>
         </div></details>
 
         <details class="grp"><summary>Localização</summary><div class="gbody">
@@ -1780,8 +1782,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.82';
+const APP_VER='4.83';
 const VERSOES=[
+ ['4.83','18/12/2026','Prospector: botão “★ Perfil que mais agendou”, filtro pelo sócio mais velho e abertura de 5 a 20 anos'],
  ['4.82','18/12/2026','Filtro "Atendimento" no Kanban: Todos, ✓ Já atendidos (registrados no Hub) e Não atendidos, com contagem e combinável com o filtro de data'],
  ['4.81','17/12/2026','Hub: reconhece atendimento já importado mesmo se o telefone ou o nome vierem escritos diferente (sem duplicar)'],
  ['4.80','17/12/2026','Importação dos atendimentos do Hub da Ginco: comentários no cliente certo, selo ✓ Atendido e criação de quem não estava no CRM (sem duplicar)'],
@@ -2607,7 +2610,7 @@ suggest('exQ','exSugg',()=>META.cnaes,()=>state.ex,renderEx);
 // ---------- datas
 function ymd(d){return d.toISOString().slice(0,10)}
 function quickDates(q){const now=new Date();const back=m=>{const d=new Date(now);d.setMonth(d.getMonth()-m);return ymd(d)};
-  const map={all:['',''],old1:['',back(12)],old3:['',back(36)],old5:['',back(60)],new12:[back(12),'']};if(map[q])[$('dFrom').value,$('dTo').value]=map[q]}
+  const map={all:['',''],old1:['',back(12)],old3:['',back(36)],old5:['',back(60)],r520:[back(240),back(60)],new12:[back(12),'']};if(map[q])[$('dFrom').value,$('dTo').value]=map[q]}
 $('dQuick').addEventListener('change',e=>{quickDates(e.target.value);apply()});
 ['dFrom','dTo'].forEach(id=>$(id).addEventListener('change',()=>{document.querySelectorAll('input[name=dq]').forEach(i=>i.checked=false);apply()}));
 
@@ -2616,9 +2619,9 @@ const checked=id=>[...$(id).querySelectorAll('input:checked')].map(i=>i.value);
 const radio=n=>(document.querySelector(`input[name=${n}]:checked`)||{}).value||'';
 function readF(){return{cnaes:[...state.cnaes],nats:[...state.nats],ex:[...state.ex],seg,pri:$('cnaePri').checked,sec:$('cnaeSec').checked,sit:checked('sit'),tipo:checked('tipo'),porte:checked('porte'),
   regime:$('regime').value,capMin:$('capMin').value,capMax:$('capMax').value,nome:$('nome').value,bairro:$('bairro').value,cep:$('cep').value,dq:radio('dq'),dFrom:$('dFrom').value,dTo:$('dTo').value,
-  ct:radio('ct')||'any',soDono:$('soDono').checked,semCont:$('semCont').checked,semRep:$('semRep').checked,contab:$('contab').checked,hideList:$('hideList').checked,naoLig:$('naoLig').checked,uniq:$('uniq').checked,semNL:$('semNL').checked,ligDe:$('ligDe').value,ligAte:$('ligAte').value,lastRes:$('lastRes').value,idade:checked('idade'),temSocio:$('temSocio').checked,bndes:$('bndes').checked,govf:$('govf').checked,govEs:$('govEs').value,sort:$('sort').value,base:BASE,lista:LISTA,cidOff:[...$('cidade').querySelectorAll('input:not(:checked)')].map(i=>i.value)}}
+  ct:radio('ct')||'any',soDono:$('soDono').checked,semCont:$('semCont').checked,semRep:$('semRep').checked,contab:$('contab').checked,hideList:$('hideList').checked,naoLig:$('naoLig').checked,uniq:$('uniq').checked,semNL:$('semNL').checked,ligDe:$('ligDe').value,ligAte:$('ligAte').value,lastRes:$('lastRes').value,idade:checked('idade'),velho:$('velho').checked,temSocio:$('temSocio').checked,bndes:$('bndes').checked,govf:$('govf').checked,govEs:$('govEs').value,sort:$('sort').value,base:BASE,lista:LISTA,cidOff:[...$('cidade').querySelectorAll('input:not(:checked)')].map(i=>i.value)}}
 function writeF(f){
-  const D={cnaes:[],nats:[],ex:[],seg:-1,pri:true,sec:false,sit:['02'],tipo:['1'],porte:['01','03','05'],regime:'',capMin:'',capMax:'',nome:'',bairro:'',cep:'',dq:'old3',dFrom:'',dTo:'',ct:'cel',soDono:false,semCont:true,semRep:true,contab:true,hideList:true,naoLig:false,uniq:true,semNL:true,ligDe:'',ligAte:'',lastRes:'',idade:[],temSocio:false,bndes:false,govf:false,govEs:'',sort:'dono'};
+  const D={cnaes:[],nats:[],ex:[],seg:-1,pri:true,sec:false,sit:['02'],tipo:['1'],porte:['01','03','05'],regime:'',capMin:'',capMax:'',nome:'',bairro:'',cep:'',dq:'old3',dFrom:'',dTo:'',ct:'cel',soDono:false,semCont:true,semRep:true,contab:true,hideList:true,naoLig:false,uniq:true,semNL:true,ligDe:'',ligAte:'',lastRes:'',idade:[],velho:false,temSocio:false,bndes:false,govf:false,govEs:'',sort:'dono'};
   f=Object.assign({},D,f||{});
   state.cnaes=f.cnaes;state.nats=f.nats;state.ex=f.ex;seg=f.seg;
   $('cnaePri').checked=f.pri;$('cnaeSec').checked=f.sec;
@@ -2627,11 +2630,12 @@ function writeF(f){
   for(const k of ['regime','capMin','capMax','nome','bairro','cep','dFrom','dTo','sort'])$(k).value=f[k];
   document.querySelectorAll('input[name=dq]').forEach(i=>i.checked=i.value===f.dq);if(f.dq)quickDates(f.dq);
   document.querySelectorAll('input[name=ct]').forEach(i=>i.checked=i.value===f.ct);
-  for(const k of ['soDono','semCont','semRep','contab','hideList','naoLig','uniq','semNL','temSocio','bndes','govf'])$(k).checked=!!f[k];$('govEs').value=f.govEs||'';
+  for(const k of ['soDono','semCont','semRep','contab','hideList','naoLig','uniq','semNL','velho','temSocio','bndes','govf'])$(k).checked=!!f[k];$('govEs').value=f.govEs||'';
   for(const k of ['ligDe','ligAte','lastRes'])$(k).value=f[k]||'';
   BASE=f.base||'rf';LISTA=f.lista||'';COFF=new Set(f.cidOff||[]);renderSources();
   renderSegs();renderCnae();renderNat();renderEx();
 }
+function oldestSoc(r){let b=null,bn=-1;for(const s of r[C.soc]){const n=parseInt(s[2]);if(n>bn){bn=n;b=s}}return b}
 function apply(){
   if(!META)return; const f=readF(); store.set('pvg3_last',f);
   if(f.sit.some(s=>s!=='02')&&!EXTRA)loadExtra();
@@ -2668,7 +2672,7 @@ function apply(){
     if(words.length&&!words.every(w=>(r.txt||'').includes(w)))continue;
     if(bairro&&!norm(r[C.bairro]).includes(bairro))continue;
     if(f.temSocio&&!r[C.soc].length&&!ownerOf(r))continue;
-    if(idade.size&&!r[C.soc].some(s=>idade.has(s[2])||(idade.has('71-80')&&s[2]==='80+')))continue;
+    if(idade.size){const ok=s=>idade.has(s[2])||(idade.has('71-80')&&s[2]==='80+');if(f.velho){const v=oldestSoc(r);if(!v||!ok(v))continue}else if(!r[C.soc].some(ok))continue}
     if(f.hideList&&LEADS[r[C.cnpj]]&&inList(LEADS[r[C.cnpj]]))continue;
     if(f.semNL&&!isRF&&noCall(r))continue;
     if(f.naoLig||f.ligDe||f.ligAte||f.lastRes){const H=histOf(r);
@@ -2704,9 +2708,9 @@ function renderApplied(f){
   if(f.sit.join()!=='02')a.push(f.sit.map(x=>SIT[x]).join(', '));
   a.push(f.porte.map(p=>p==='MEI'?'MEI':PORTE[p]).join(', '));
   if(f.capMin)a.push('Capital ≥ '+fmtBRL(f.capMin));if(f.capMax)a.push('Capital ≤ '+fmtBRL(f.capMax));
-  const dq={old1:'Abertas há +1 ano',old3:'Abertas há +3 anos',old5:'Abertas há +5 anos',new12:'Abertas nos últimos 12 meses'}[f.dq];if(dq)a.push(dq);else if(f.dFrom||f.dTo)a.push('Abertura '+(f.dFrom||'…')+' a '+(f.dTo||'…'));
+  const dq={old1:'Abertas há +1 ano',old3:'Abertas há +3 anos',old5:'Abertas há +5 anos',r520:'Abertas de 5 a 20 anos',new12:'Abertas nos últimos 12 meses'}[f.dq];if(dq)a.push(dq);else if(f.dFrom||f.dTo)a.push('Abertura '+(f.dFrom||'…')+' a '+(f.dTo||'…'));
   if(f.soDono)a.push('Só provável dono');
-  if(f.bairro)a.push(f.bairro);if(f.idade.length)a.push('Sócio '+f.idade.join(', '));if(f.ex.length)a.push(f.ex.length+' excluída(s)');
+  if(f.bairro)a.push(f.bairro);if(f.idade.length)a.push((f.velho?'Sócio mais velho ':'Sócio ')+f.idade.join(', '));if(f.ex.length)a.push(f.ex.length+' excluída(s)');
   $('applied').innerHTML=a.map(x=>`<span>${esc(x)}</span>`).join('');
 }
 
@@ -3438,6 +3442,7 @@ $('saveBtn').addEventListener('click',()=>{const n=$('saveName').value.trim();if
 $('savedList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=store.get('pvg3_saved',{});if(b.dataset.del){delete s[b.dataset.del];store.set('pvg3_saved',s);renderSaved();return}writeF(s[b.dataset.k]);apply()});
 function restore(){renderSaved();let f=store.get('pvg3_last',null);if(f&&!store.get('pvg3_hl1',false)){f=Object.assign({},f,{hideList:true});store.set('pvg3_hl1',true)}writeF(f)}
 $('reset').addEventListener('click',()=>{writeF({seg:-1});apply()});
+$('perfil').addEventListener('click',()=>{const f=readF();writeF(Object.assign(f,{capMin:'100000',capMax:'',dq:'r520',idade:['51-60'],velho:true,porte:['01','03','05'],tipo:['1'],sit:['02']}));apply();toast('Filtro “Perfil que mais agendou” aplicado')});
 
 // ---------- eventos
 $('filters').addEventListener('change',e=>{if(e.target.closest('#p_cidade')&&e.target.value==='Cuiabá'&&e.target.checked&&!CUI){COFF.delete('Cuiabá');loadCuiaba();renderSources();return}
