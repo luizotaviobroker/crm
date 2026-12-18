@@ -946,7 +946,7 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
     <button type="button" data-go="p-lista" title="Ligações do dia"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span class="lbl">Ligações do dia <b class="pcount" data-pcount></b></span></button>
     <button type="button" data-go="p-resumo" title="Resumo das ligações"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="lbl">Resumo das ligações</span></button>
     <button type="button" data-go="p-socios" id="goSoc" hidden>Sócios</button>
-    <div class="foot"><div id="syncState">Conectando…</div><button type="button" class="verb" onclick="window.CRM_gcal&&window.CRM_gcal()" title="Visitas no Google Agenda">📅 Google Agenda</button><button type="button" class="verb" onclick="window.CRM_signOut&&window.CRM_signOut()" title="Sair da conta">Sair da conta</button><button type="button" class="verb" id="verBtn" title="Ver as versões"></button></div>
+    <div class="foot"><div id="syncState">Conectando…</div><button type="button" class="verb" onclick="window.CRM_gcal&&window.CRM_gcal()" title="Visitas no Google Agenda">📅 Google Agenda</button><button type="button" class="verb" onclick="window.CRM_backup&&window.CRM_backup()" title="Baixar todos os dados do CRM em um arquivo">⬇ Baixar dados</button><button type="button" class="verb" onclick="window.CRM_signOut&&window.CRM_signOut()" title="Sair da conta">Sair da conta</button><button type="button" class="verb" id="verBtn" title="Ver as versões"></button></div>
   </nav>
 
   <main>
@@ -1782,8 +1782,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.83';
+const APP_VER='4.84';
 const VERSOES=[
+ ['4.84','18/12/2026','Botão “⬇ Baixar dados”: gera um arquivo com todos os clientes, ligações e listas (para backup e análises)'],
  ['4.83','18/12/2026','Prospector: botão “★ Perfil que mais agendou”, filtro pelo sócio mais velho e abertura de 5 a 20 anos'],
  ['4.82','18/12/2026','Filtro "Atendimento" no Kanban: Todos, ✓ Já atendidos (registrados no Hub) e Não atendidos, com contagem e combinável com o filtro de data'],
  ['4.81','17/12/2026','Hub: reconhece atendimento já importado mesmo se o telefone ou o nome vierem escritos diferente (sem duplicar)'],
@@ -2342,6 +2343,12 @@ async function init(){
     const have=await db.collection('leads').get();const ex=new Set(have.docs.map(x=>x.id));const todo=Object.entries(all).filter(([id])=>!ex.has(id));let n=0;
     for(let i=0;i<todo.length;i+=8){await Promise.all(todo.slice(i,i+8).map(([id,v])=>db.collection('leads').doc(id).set(v).then(()=>n++).catch(()=>{})))}
     await db.doc('config/migLeads').set({t:new Date().toISOString(),n,total:todo.length})}catch(e){console.error('migração',e)}})();
+  window.CRM_backup=async()=>{toast('Juntando os dados…');try{const out={geradoEm:new Date().toISOString()};
+    for(const k of ['clientes','leads','listas']){const sn=await db.collection(k).get();const m={};for(const d of sn.docs)m[d.id]=d.data();out[k]=m}
+    const nm='crm-backup-'+new Date().toLocaleDateString('sv')+'.json';const file=new File([JSON.stringify(out)],nm,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nm});return}catch(e){if(e&&e.name==='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('Arquivo salvo: '+nm)}
+    catch(e){console.error(e);toast('Não consegui juntar os dados. Tente de novo.')}};
   db.collection('leads').onSnapshot(s=>{const a=[];for(const d of s.docs){const v=d.data();if(v&&v.hist)v.hist.forEach(h=>a.push({t:h.t,s:h.s}))}PCALLS=a;if(!$('v-inicio').hidden||!$('v-metricas').hidden)renderAll()},()=>{});
   cfgRef.onSnapshot(s=>{const d=s.exists&&s.data();if(d&&Array.isArray(d.cols)){const saved=JSON.parse(JSON.stringify(d.cols));
       // garante colunas padrão novas
