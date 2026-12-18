@@ -1195,7 +1195,8 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
         <li>Base pública da Receita Federal (pasta mensal em <a href="https://arquivos.receitafederal.gov.br/index.php/s/gn672Ad4CF8N6TK?dir=/Dados/Cadastros/CNPJ" target="_blank" rel="noopener">arquivos.receitafederal.gov.br</a>), só município de Várzea Grande-MT, cruzada com empresas, sócios e Simples/MEI.</li>
         <li><b>Provável dono</b>: celular que só aparece nesta empresa, em MEI, ME ou EPP com até 2 sócios.</li>
         <li><b>Contador</b>: número que também está cadastrado num escritório de contabilidade ou aparece em 3 ou mais empresas.</li>
-        <li><b>Repetido</b>: número usado por 2 empresas (pode ser sócio de duas empresas ou contador pequeno).</li>
+        <li><b>Repetido</b>: número usado por 2 empresas sem sócio em comum (pode ser contador pequeno). Fica escondido se você marcar “Esconder números repetidos”.</li>
+        <li><b>Dono de 2 empresas</b>: o mesmo número em 2 empresas que têm o mesmo sócio (ex.: a empresa e a holding dele). Sempre aparece, porque costuma ser o próprio dono.</li>
         <li><b>Da empresa</b>: número exclusivo de empresa maior; costuma cair na recepção.</li>
         <li>Para atualizar a base no mês seguinte, peça ao Claude: “atualize o Prospector Várzea Grande”.</li>
       </ol>
@@ -1782,8 +1783,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.84';
+const APP_VER='4.86';
 const VERSOES=[
+ ['4.86','18/12/2026','Prospector: novo perfil “Agro: cerealistas, tradings e beneficiadoras de grãos” e número de dono com 2 empresas (mesmo sócio) não fica mais escondido como “repetido”'],
  ['4.84','18/12/2026','Botão “⬇ Baixar dados”: gera um arquivo com todos os clientes, ligações e listas (para backup e análises)'],
  ['4.83','18/12/2026','Prospector: botão “★ Perfil que mais agendou”, filtro pelo sócio mais velho e abertura de 5 a 20 anos'],
  ['4.82','18/12/2026','Filtro "Atendimento" no Kanban: Todos, ✓ Já atendidos (registrados no Hub) e Não atendidos, com contagem e combinável com o filtro de data'],
@@ -2453,6 +2455,8 @@ const SEGS=[
  ["Supermercados, atacados e açougues",["4711301", "4711302", "4712100", "4639701", "4691500", "4632001", "4722901"]],
  ["Tecnologia e provedores de internet",["6110803", "6209100", "6204000", "6202300", "6201501"]],
  ["Transporte de passageiros (fretamento e ônibus)",["4929901", "4929902", "4922101", "4922102"]],
+ // perfil da ES Agropecuária (VG): cerealistas, tradings, beneficiadoras de arroz e feijão e armazéns; conta também a atividade secundária
+ ["Agro: cerealistas, tradings e beneficiadoras de grãos",["4622200","4623101","4623108","4623199","4632001","4632002","4632003","1061901","1061902","1069400","1066000","5211701","5211799"],{sec:true}],
 ];
 // nunca mostrar: corretores e imobiliárias (concorrência, não cliente)
 const NOCNAE=new Set(['6821801','6821802','6822600']);
@@ -2464,7 +2468,7 @@ const FAL=s=>s==='atendeu'||s==='retornar'||s==='agendou'||s==='sem';const match
 const META_LIG=100,META_FAL=20;
 const SIT={'01':'Nula','02':'Ativa','03':'Suspensa','04':'Inapta','08':'Baixada'};
 const PORTE={'00':'Não informado','01':'ME','03':'EPP','05':'Demais'};
-const SELO={l:'Da lista',d:'Provável dono',c:'Contador',e:'Da empresa',r:'Repetido'};
+const SELO={l:'Da lista',d:'Provável dono',c:'Contador',e:'Da empresa',r:'Repetido',g:'Dono de 2 empresas'};
 const PER=20;
 let META=null, ROWS=[], EXTRA=false, filtered=[], page=0, seg=-1;
 const state={cnaes:[],nats:[],ex:[]};
@@ -2505,7 +2509,13 @@ function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTime
 const titleCase=s=>(s||'').toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase());
 
 // ---------- dados
-function prep(rows){for(const r of rows){if(r[26]===undefined){r[26]='Várzea Grande';r[27]='Receita Federal'}r.txt=norm(r[C.razao]+' '+r[C.fant]+' '+r[C.soc].map(s=>s[0]).join(' '))+' '+(r[C.tels]||[]).join(' ')}}
+// número 'repetido' em 2 empresas que têm o MESMO sócio = dono com 2 empresas (ex.: operação + holding). Não é contador: vira selo 'g' e não é escondido.
+const RPH=new Map();
+function regroup(rows){const dg=t=>String(t).replace(/\D/g,''),touched=new Set();
+  for(const r of rows){const sl=r[C.selo];if(!sl)continue;r[C.tels].forEach((t,i)=>{if(sl[i]!=='r')return;const k=dg(t);if(!RPH.has(k))RPH.set(k,[]);RPH.get(k).push(r);touched.add(k)})}
+  for(const k of touched){const L=RPH.get(k);let ok=L.length===2;if(ok){const a=new Set(L[0][C.soc].map(x=>x[0]).filter(Boolean));ok=a.size>0&&L[1][C.soc].some(x=>a.has(x[0]))}
+    for(const r of L)r[C.tels].forEach((t,i)=>{if(dg(t)===k&&(r[C.selo][i]==='r'||r[C.selo][i]==='g'))r[C.selo][i]=ok?'g':'r'})}}
+function prep(rows){regroup(rows);for(const r of rows){if(r[26]===undefined){r[26]='Várzea Grande';r[27]='Receita Federal'}r.txt=norm(r[C.razao]+' '+r[C.fant]+' '+r[C.soc].map(s=>s[0]).join(' '))+' '+(r[C.tels]||[]).join(' ')}}
 async function load(){
   try{
     const d=await gzJson('mtb/base_vg.b64.txt');
@@ -2588,10 +2598,10 @@ function renderSegs(){
     $('segs').innerHTML=`<label class="segsel"><span class="segl">Perfil de empresa</span><select id="segSel"><option value="-1"${cur==='-1'?' selected':''}>Todos (sem pré-filtro)</option>${cur==='x'?'<option value="x" selected>Personalizado (atividades escolhidas)</option>':''}`+SEGS.map(([n],i)=>[n,i]).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([n,i])=>`<option value="${i}"${cur===String(i)?' selected':''}>${esc(n)}</option>`).join('')+`</select></label>`;
   }
 }
-$('segs').addEventListener('change',e=>{if(e.target.id!=='segSel'||e.target.value==='x')return;const i=+e.target.value;seg=i;state.cnaes=i<0?[]:[...SEGS[i][1]];renderSegs();renderCnae();apply()});
+$('segs').addEventListener('change',e=>{if(e.target.id!=='segSel'||e.target.value==='x')return;const i=+e.target.value;seg=i;state.cnaes=i<0?[]:[...SEGS[i][1]];if(i>=0&&SEGS[i][2]&&SEGS[i][2].sec){$('cnaePri').checked=true;$('cnaeSec').checked=true}renderSegs();renderCnae();apply()});
 $('segs').addEventListener('click',e=>{const b=e.target.closest('.seg');if(!b)return;
   if('lista' in b.dataset){LISTA=b.dataset.lista;renderSegs();apply();return}
-  const i=+b.dataset.i;seg=(i>=0&&seg===i)?-1:i;state.cnaes=seg<0?[]:[...SEGS[seg][1]];renderSegs();renderCnae();apply()});
+  const i=+b.dataset.i;seg=(i>=0&&seg===i)?-1:i;state.cnaes=seg<0?[]:[...SEGS[seg][1]];if(seg>=0&&SEGS[seg][2]&&SEGS[seg][2].sec){$('cnaePri').checked=true;$('cnaeSec').checked=true}renderSegs();renderCnae();apply()});
 $('basebar').addEventListener('click',e=>{
   if(e.target.closest('[data-import]')){openImport();return}
   const b=e.target.closest('[data-base]');if(!b||b.dataset.base===BASE)return;BASE=b.dataset.base;LISTA='';COFF=new Set();renderSources();apply()});
