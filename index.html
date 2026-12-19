@@ -1788,8 +1788,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.88';
+const APP_VER='4.89';
 const VERSOES=[
+ ['4.89','19/12/2026','Pesquisa do Resumo se refaz sozinha quando a lista de contatos termina de carregar (antes, pesquisando logo ao abrir o app, podia dizer que não achou)'],
  ['4.88','19/12/2026','Pesquisa do Resumo procura também no CRM e na base inteira (nome ou telefone, em qualquer formato); número sem cadastro ganha botão para criar o cliente'],
  ['4.87','19/12/2026','Cliente com nome de vários sócios (“Ana / Diego”): botões para escolher quem é o cliente ou digitar outro nome, na ficha e ao enviar ao CRM'],
  ['4.86','18/12/2026','Prospector: novo perfil “Agro: cerealistas, tradings e beneficiadoras de grãos” e número de dono com 2 empresas (mesmo sócio) não fica mais escondido como “repetido”'],
@@ -3332,7 +3333,7 @@ async function initDb(){
   let snT;leadsCol.onSnapshot(snap=>{const m={};for(const d of snap.docs){const v=d.data();if(v)m[d.id]=JSON.parse(JSON.stringify(v))}
     const now=Date.now();for(const [id,p] of PEND){const fresh=p.inf||now-p.t<30000;if(p.del){if(m[id]&&fresh)delete m[id];else if(!m[id]||!fresh)PEND.delete(id)}else{const cur=m[id];if(cur&&(cur.upd||'')>=(p.doc.upd||''))PEND.delete(id);else if(fresh)m[id]=p.doc;else PEND.delete(id)}}
     let chg=Object.keys(m).length!==Object.keys(LEADS).length;if(!chg){for(const k in m){const o=LEADS[k];if(!o||o===m[k])continue;if(JSON.stringify(o)!==JSON.stringify(m[k])){chg=true;break}}}
-    LEADS=m;if(!chg)return;WK_IDX=null;DS_IDX=null;clearTimeout(snT);snT=setTimeout(()=>{if(pickerOpen()){PICK_PEND=true;return}renderLeads();if($('v-busca').hidden){BUSCA_DIRTY=true;return}const f0=readF();if(f0.hideList||f0.naoLig||f0.ligDe||f0.ligAte||f0.lastRes)apply();else render()},250)},
+    LEADS=m;if(chg){const q=$('rsQ');if(q&&q.value.trim().length>1)setTimeout(rsSearch,60)}if(!chg)return;WK_IDX=null;DS_IDX=null;clearTimeout(snT);snT=setTimeout(()=>{if(pickerOpen()){PICK_PEND=true;return}renderLeads();if($('v-busca').hidden){BUSCA_DIRTY=true;return}const f0=readF();if(f0.hideList||f0.naoLig||f0.ligDe||f0.ligAte||f0.lastRes)apply();else render()},250)},
     err=>{toast('A lista parou de sincronizar. Recarregue a página.')});
   render();loadLists();pcfgInit();
 }
