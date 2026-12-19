@@ -1788,8 +1788,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.89';
+const APP_VER='4.90';
 const VERSOES=[
+ ['4.90','19/12/2026','Pesquisa por pedaço do telefone (ex.: só os 4 últimos números) procura nos contatos trabalhados; quem já foi trabalhado não aparece mais como “nunca trabalhado”'],
  ['4.89','19/12/2026','Pesquisa do Resumo se refaz sozinha quando a lista de contatos termina de carregar (antes, pesquisando logo ao abrir o app, podia dizer que não achou)'],
  ['4.88','19/12/2026','Pesquisa do Resumo procura também no CRM e na base inteira (nome ou telefone, em qualquer formato); número sem cadastro ganha botão para criar o cliente'],
  ['4.87','19/12/2026','Cliente com nome de vários sócios (“Ana / Diego”): botões para escolher quem é o cliente ou digitar outro nome, na ficha e ao enviar ao CRM'],
@@ -3383,15 +3384,15 @@ const rsWhen=t=>{const d=new Date(t);return (RS.from===RS.to?'':d.toLocaleDateSt
 // pesquisa geral do Resumo: acha qualquer contato já trabalhado (ligação, disparo, lista), de qualquer data
 function rsLast(L){let t='';(L.hist||[]).forEach(h=>{if(h.t>t)t=h.t});(L.disp||[]).forEach(x=>{if(x>t)t=x});return t||L.add||L.upd||''}
 function rsSearch(){const box=$('rsQRes');if(!box)return;const q=$('rsQ').value||'';if(q.trim().length<2){box.innerHTML='';return}
-  let d=q.replace(/\D/g,'');const tel=d.length>=8&&!/[a-z]/.test(norm(q));if(tel&&d.startsWith('55')&&d.length>=12)d=d.slice(2);const tail=d.slice(-8);
+  let d=q.replace(/\D/g,'');const tel=d.length>=4&&!/[a-z]/.test(norm(q));if(tel&&d.startsWith('55')&&d.length>=12)d=d.slice(2);const tail=d.length>=8?d.slice(-8):d;   // só números (4+): procura pelo fim do telefone
   let w=norm(q).split(/\s+/).filter(Boolean);if(w.some(x=>x.length>1))w=w.filter(x=>x.length>1);   // letras soltas ("J S") não filtram nada
-  const hit=Object.values(LEADS).filter(L=>{if(tel)return (L.tels||[]).some(p=>String(p.t||p).replace(/\D/g,'').endsWith(tail));const tx=norm([L.socio,L.empresa,L.contato,L.fantasia,L.atividade,L.bairro].join(' '));return w.every(x=>tx.includes(x))})
+  const hit=Object.values(LEADS).filter(L=>{if(tel)return (L.tels||[]).some(p=>String(p.t||p).replace(/\D/g,'').endsWith(tail));const tx=norm([L.socio,L.empresa,L.contato,L.fantasia,L.atividade,L.bairro,(L.tels||[]).map(p=>p.t||p).join(' ')].join(' '));return w.every(x=>tx.includes(x))})
     .sort((a,b)=>rsLast(b).localeCompare(rsLast(a)));
   box.innerHTML=`<div class="rsqhead"><b>${hit.length}</b> nos contatos trabalhados${hit.length>30?' · mostrando os 30 mais recentes':''} <button type="button" class="lnk" data-rsqx>Limpar</button></div>`+
     (hit.length?hit.slice(0,30).map(L=>{const h=(L.hist||[]).slice().sort((a,b)=>a.t.localeCompare(b.t)).pop()||null;const ld=rsLast(L);
       return `<div class="rsqitem"><div class="hint">Último contato: ${ld?new Date(ld).toLocaleDateString('pt-BR')+' '+new Date(ld).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'—'}${(L.disp||[]).length?' · '+L.disp.length+' disparo'+(L.disp.length>1?'s':''):''}</div>${agendaCard(L,h)}</div>`}).join(''):'')+rsExtra(tel,tail,w,hit,d)}
 // Resumo: além dos contatos trabalhados, procura no CRM e na base inteira; se for número sem dono, oferece criar no CRM
-function rsExtra(tel,tail,w,hit,d){const seen=new Set(hit.map(L=>L.cnpj));let h='';
+function rsExtra(tel,tail,w,hit,d){const seen=new Set(Object.keys(LEADS));let h='';   // quem já está nos contatos trabalhados nunca aparece como "nunca trabalhado"
   const crm=window.CRM_search?window.CRM_search(tel?tail:'',tel?[]:w):[];
   if(crm.length)h+=`<div class="rsqhead"><b>${crm.length}</b> no CRM</div>`+crm.map(c=>`<button type="button" class="rsqcrm" data-crmopen="${esc(c.id)}"><b>${esc(c.nome)}</b><span>${esc([c.etapa,c.empresa,c.cel?fmtDial(String(c.cel).replace(/\D/g,'').slice(-11)):'',c.prox?'próx. '+c.prox.split('-').reverse().join('/'):''].filter(Boolean).join(' · '))}</span></button>`).join('');
   const noBase=!META;if(noBase&&window.__prospLoad&&!window.__rsWait){window.__rsWait=1;window.__prospLoad();const t=setInterval(()=>{if(META){clearInterval(t);window.__rsWait=0;rsSearch()}},700);setTimeout(()=>{clearInterval(t);window.__rsWait=0},40000)}
@@ -3401,7 +3402,7 @@ function rsExtra(tel,tail,w,hit,d){const seen=new Set(hit.map(L=>L.cnpj));let h=
     const nm=titleCase(String(r[C.fant]||r[C.razao]).replace(/^[\d.\s]+(?=\D)/,'').replace(/\s*\d{8,}\s*$/,''));return `<div class="rsqitem rsqbase"><b>${esc(nm)}</b>${own&&norm(own)!==norm(nm)?`<div class="hint">${esc(own)}</div>`:''}<div class="hint">${esc(titleCase(r[C.bairro]||''))}${r[27]&&r[27]!=='Receita Federal'?' · '+esc(r[27]):''}${tl.length?' · '+tl.map(t=>fmtDial(String(t).replace(/\D/g,''))).join(' / '):''}</div>${crmTag(r[0],tl)}</div>`}).join('');
   if(noBase)return h+'<div class="hint" style="margin-top:8px">Procurando também na base de empresas…</div>';
   if(!hit.length&&!crm.length&&!base.length){h+=`<div class="empty">Ninguém com esse ${tel?'número':'nome'} no CRM, nos contatos trabalhados nem na base.</div>`;
-    if(tel){const dd=d.length===10?d.slice(0,2)+'9'+d.slice(2):d;h+=`<button type="button" class="btn primary" data-rsnew="${esc(dd)}" style="margin-top:8px">➕ Criar cliente no CRM com ${esc(fmtDial(dd))}</button>`}}
+    if(tel&&d.length>=10){const dd=d.length===10?d.slice(0,2)+'9'+d.slice(2):d;h+=`<button type="button" class="btn primary" data-rsnew="${esc(dd)}" style="margin-top:8px">➕ Criar cliente no CRM com ${esc(fmtDial(dd))}</button>`}}
   return h}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rsnew]');if(!b||!window.CRM_fromProspect)return;const n=b.dataset.rsnew;
   window.CRM_fromProspect({cnpj:'w'+n,nome:'',empresa:'Contato de disparo',cel:n,fonte:'Disparo',obs:''},()=>{try{rsSearch()}catch(er){}});setTimeout(()=>{const i=$('pcNome');if(i){i.placeholder='Nome (se ainda não souber, deixe o número)';i.focus()}},80)});
