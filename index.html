@@ -177,6 +177,9 @@ td .copyb{border:1px solid var(--accent);background:var(--accent-soft);border-ra
 .dpanel{padding-top:0!important}
 .dpanel .dh{display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5;background:var(--panel);margin:0 -20px 0;padding:calc(12px + max(env(safe-area-inset-top,0px),var(--sbh,0px))) 20px 12px;border-bottom:1px solid var(--line);box-shadow:0 4px 10px -8px rgba(0,0,0,.25)}
 .dpanel .dh input{flex:1;min-width:0}
+.nmpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px}.nmpick span{font-size:12.5px;color:var(--muted,#667)}
+.nmpick button{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:inherit;font-weight:650;font-size:13.5px}
+.nmpick button.on{background:var(--accent,#1f8a6d);color:#fff;border-color:transparent}
 .dpanel .dh [data-closed]{min-height:42px;padding:8px 16px;font-size:15px;background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
 .dpanel .dh input{font-family:var(--display);font-weight:800;font-size:22px;border:1px solid transparent;background:none;padding:4px 6px}
 .dpanel .dh input:hover,.dpanel .dh input:focus{border-color:var(--line)}
@@ -1783,8 +1786,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.86';
+const APP_VER='4.87';
 const VERSOES=[
+ ['4.87','19/12/2026','Cliente com nome de vários sócios (“Ana / Diego”): botões para escolher quem é o cliente ou digitar outro nome, na ficha e ao enviar ao CRM'],
  ['4.86','18/12/2026','Prospector: novo perfil “Agro: cerealistas, tradings e beneficiadoras de grãos” e número de dono com 2 empresas (mesmo sócio) não fica mais escondido como “repetido”'],
  ['4.84','18/12/2026','Botão “⬇ Baixar dados”: gera um arquivo com todos os clientes, ligações e listas (para backup e análises)'],
  ['4.83','18/12/2026','Prospector: botão “★ Perfil que mais agendou”, filtro pelo sócio mais velho e abertura de 5 a 20 anos'],
@@ -2082,6 +2086,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-hubok]');i
   const c=Object.assign({},CLI[curId]),now=new Date().toISOString();if(c.hub){c.hub='';c.updates=(c.updates||[]).concat([{t:now,tipo:'comentario',txt:'Desmarcado como atendido no Hub.'}])}
   else{c.hub=now;c.updates=(c.updates||[]).concat([{t:now,tipo:'comentario',txt:'Atendimento registrado no Hub da Ginco.'}])}
   save(c);openDrawer(curId);renderAll()});
+function nmSplit(n){return String(n||'').split(/\s+\/\s+|\s*;\s*/).map(x=>x.trim()).filter(Boolean)}
 function openDrawer(id,tab){if(id!==window.__lastDr){NXEDIT=false;NXDONE=null;window.__lastDr=id}
   const c=CLI[id];if(!c)return;curId=id;closePop();
   const BASIC=['etapa','emp','cic','origem'],SKIP=['updates','atend','obs','proximo'];
@@ -2089,7 +2094,7 @@ function openDrawer(id,tab){if(id!==window.__lastDr){NXEDIT=false;NXDONE=null;wi
   const keepOpen=!!window.__drMore;
   const tl=[...(c.updates||[]).map((u,i)=>({t:u.t,u,i})),...(c.log||[]).map(l=>({t:l.t,l}))].sort((a,b)=>(b.t||'').localeCompare(a.t||''));
   const tipoL=u=>u.tipo==='atendimento'?'<b style="color:var(--accent)">ATENDIMENTO</b>':u.tipo==='ligacao'?'<b style="color:var(--emp)">FOLLOW-UP</b>':'Comentário';
-  $('dpanel').innerHTML=`<div class="dh"><input type="text" id="dName" value="${esc(c.nome)}" aria-label="Nome do cliente"><button class="btn sm" type="button" data-copy="${esc(c.nome)}">Copiar</button><button class="btn sm" type="button" data-closed>✕ Fechar</button></div>
+  $('dpanel').innerHTML=`<div class="dh"><input type="text" id="dName" value="${esc(c.nome)}" aria-label="Nome do cliente"><button class="btn sm" type="button" data-copy="${esc(c.nome)}">Copiar</button><button class="btn sm" type="button" data-closed>✕ Fechar</button></div>${(()=>{const ns=nmSplit(c.nome);return ns.length>1?`<div class="nmpick" role="group" aria-label="Escolher o nome do cliente"><span>Quem é o cliente?</span>${ns.map(n=>`<button type="button" data-nmpick="${esc(n)}">${esc(n)}</button>`).join('')}<button type="button" data-nmpick="">✎ Outro nome</button></div>`:''})()}
    <div class="dcol">
    <div class="telrow">${c.cel?`<span class="mono dtel">${fmtTel(c.cel)}</span><button class="btn sm primary" type="button" data-copy="${dial(c.cel)}">Copiar</button><a class="btn sm" href="https://wa.me/55${c.cel}" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm ghost" type="button" data-teledit>✎ Editar</button>`:`<label class="hint" for="dTel">Telefone</label><input type="tel" id="dTel" data-fe="cel" placeholder="(65) 9 9999-9999" style="max-width:220px">`}</div>
    <div class="hubrow">${c.hub?`<button type="button" class="btn sm hubon" data-hubok title="Toque para desmarcar">✓ Já atendido · registrado no Hub em ${esc(fmtD(c.hub.slice(0,10)))}</button>`:`<button type="button" class="btn sm ghost" data-hubok>☐ Marcar como já atendido (registrado no Hub)</button>`}</div>
@@ -2137,12 +2142,14 @@ $('drawer').addEventListener('click',e=>{if(e.target.closest('[data-closed]')){c
 let DR_LATER=false;
 $('dpanel').addEventListener('focusout',e=>{if(!DR_LATER||!e.target.matches('input[type=date],input[type=time]'))return;DR_LATER=false;setTimeout(()=>{const a=document.activeElement;if(curId&&!(a&&a.matches&&a.matches('#dpanel input[type=date],#dpanel input[type=time]')))openDrawer(curId)},250)});
 $('dpanel').addEventListener('change',e=>{const c=CLI[curId];if(!c)return;
-  if(e.target.id==='dName'){c.nome=e.target.value.trim()||c.nome;save(c);renderAll();return}
+  if(e.target.id==='dName'){const v=e.target.value.trim();if(v&&v!==c.nome&&nmSplit(c.nome).length>1)c.updates=(c.updates||[]).concat([{t:new Date().toISOString(),tipo:'comentario',txt:'Cliente: '+v+' · sócios da empresa: '+c.nome}]);c.nome=v||c.nome;save(c);renderAll();return}
   if(e.target.matches('[data-proxh]')){c.proxH=e.target.value;save(c);renderAll();DR_LATER=true;return}
   const f=e.target.closest('[data-fe]');if(f){const cd=colById(f.dataset.fe);let v=f.value;if(cd.type==='telefone')v=normTel(v);if(cd.type==='numero'||cd.type==='moeda')v=v===''?'':+v;if(cd.id==='proximo'&&v&&!c.proxH)c.proxH='07:00';setField(c,cd.id,v);if(cd.id==='proximo'){DR_LATER=true;renderAll();return}if(cd.id==='etapa'||cd.id==='cel')openDrawer(c.id);return}
   const at=e.target.closest('[data-addtag]');if(at&&at.value){const id=at.dataset.addtag;setField(c,id,(getV(c,id)||[]).concat([at.value]));openDrawer(c.id);return}
   const t=e.target.closest('[data-fet]');if(t){const id=t.dataset.fet;const vals=[...$('dpanel').querySelectorAll(`[data-fet="${id}"]:checked`)].map(i=>i.value);setField(c,id,vals)}});
 $('dpanel').addEventListener('click',e=>{const c=CLI[curId];if(!c)return;
+  {const b=e.target.closest('[data-nmpick]');if(b){const v=b.dataset.nmpick;if(!v){const i=$('dName');i.value='';i.focus();return}
+    const old=c.nome;c.nome=v;c.updates=(c.updates||[]).concat([{t:new Date().toISOString(),tipo:'comentario',txt:'Cliente: '+v+' · sócios da empresa: '+old}]);save(c);renderAll();openDrawer(curId);toast('Nome trocado para '+v);return}}
   const ut=e.target.closest('[data-untag]');if(ut){const [id,v]=ut.dataset.untag.split('|');setField(c,id,(getV(c,id)||[]).filter(x=>x!==v));openDrawer(c.id);return}
   const nq=e.target.closest('[data-nxq]');if(nq){const d=new Date(today()+'T12:00');d.setDate(d.getDate()+(+nq.dataset.nxq));$('nxDate').value=d.toLocaleDateString('sv');return}
   // próxima atividade (agenda) — separada do histórico
@@ -2376,7 +2383,7 @@ window.CRM_fromProspect=(o,done)=>{
   const d=new Date();d.setDate(d.getDate()+7);const dv=o.visita||o.retorno||d.toLocaleDateString('sv'),tv=o.visita?'visita':'fup',hv=o.visita?(o.visitaH||'07:00'):'07:00';
   const ets=colById('etapa').options.map(x=>x.v), emps=(colById('emp').options||[]).map(x=>x.v);
   modal(`<h2>Criar no CRM</h2>
-   <label class="hint">Nome do cliente</label><input type="text" id="pcNome" value="${esc(o.nome)}">
+   <label class="hint">Nome do cliente</label><input type="text" id="pcNome" value="${esc(o.nome)}">${(()=>{const ns=nmSplit(o.nome);return ns.length>1?`<div class="nmpick" role="group" aria-label="Escolher o nome"><span>Quem respondeu?</span>${ns.map(n=>`<button type="button" data-pcn="${esc(n)}">${esc(n)}</button>`).join('')}<button type="button" data-pcn="">✎ Outro nome</button></div>`:''})()}
    <label class="hint">CIC (opcional)</label><select id="pcCic"><option value="">Ninguém</option>${(()=>{const ns=window.CRM_cics().sort((a,b)=>a.localeCompare(b));if(o.cic&&!ns.includes(o.cic))ns.push(o.cic);return ns.map(n=>`<option value="${esc(n)}"${n===o.cic?' selected':''}>${esc(n)}</option>`).join('')})()}</select>
    <div class="hint">${esc(o.empresa)}${o.cel?' · '+fmtTel(o.cel):''}</div>
    <div class="fields" style="grid-template-columns:130px minmax(0,1fr)">
@@ -2388,6 +2395,7 @@ window.CRM_fromProspect=(o,done)=>{
    <label class="hint">Observação</label><textarea id="pcTxt" placeholder="Ex.: pediu para ligar depois das 17h; interesse em lote no Ginco Club">${esc(o.obs||'')}</textarea>
    <div class="row"><button class="btn primary" type="button" data-ok>Criar cliente</button><button class="btn" type="button" data-close>Cancelar</button></div>`,
    e=>{if(e.target.closest('[data-close]')){$('modal').hidden=true;return}
+     {const b=e.target.closest('[data-pcn]');if(b){const i=$('pcNome');i.value=b.dataset.pcn;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(!b.dataset.pcn)i.focus();return}}
      if(!e.target.closest('[data-ok]'))return;
      const now=new Date().toISOString(),et=$('pcEtapa').value,id='p'+o.cnpj;
      const obs=[o.atividade,o.bairro?'Bairro: '+o.bairro:'',o.capital?'Capital social: '+brl(o.capital):'',o.obs].filter(Boolean).join('\n');
