@@ -180,6 +180,7 @@ td .copyb{border:1px solid var(--accent);background:var(--accent-soft);border-ra
 .rsqcrm{display:block;width:100%;text-align:left;padding:10px 12px;margin:6px 0;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--card,#fff);color:inherit}.rsqcrm span{display:block;font-size:12.5px;color:var(--muted,#667);margin-top:2px}
 .rsqbase{padding:10px 12px;border:1px dashed var(--line,#ddd);border-radius:12px;margin:6px 0}
 .dispmsg{display:grid;gap:6px;margin:8px 0}.dispmsg textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:inherit;resize:vertical}
+.drit{padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:12px;margin:6px 0;background:var(--card,#fff)}.drmsg{background:var(--bg2,#f4f6f5);border-radius:10px;padding:8px 10px;margin-bottom:6px}
 .nmpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px}.nmpick span{font-size:12.5px;color:var(--muted,#667)}
 .nmpick button{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:inherit;font-weight:650;font-size:13.5px}
 .nmpick button.on{background:var(--accent,#1f8a6d);color:#fff;border-color:transparent}
@@ -1231,6 +1232,11 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
     </div>
     <div class="rssum" id="p_rsSum"></div>
     <details class="naobox rsg" data-rg="fal"><summary><b>Atenderam</b> <span class="hint">— falou com você</span> <span class="ncount" data-rc="fal"></span></summary><div class="dialist" data-rl="fal"></div></details>
+    <details class="naobox drbox" id="p_drBox"><summary><b>⚡ Disparo rápido</b> <span class="hint">— os próximos 10 que não atenderam; toque, envie no WhatsApp e volte</span> <span class="ncount" id="p_drCount"></span></summary>
+      <div class="seg" role="group" aria-label="Formato" style="margin:8px 0"><button type="button" data-drm="2" aria-pressed="true">2 mensagens</button><button type="button" data-drm="1">1 mensagem</button></div>
+      <div id="p_drMsg" class="drmsg"></div>
+      <div class="list" id="p_drList"></div>
+    </details>
     <details class="naobox rsg" id="p_naoBox" data-rg="nao"><summary><b>Não atenderam</b> <span class="hint">— para disparo · conta quem ainda está sem resposta, inclusive os marcados hoje e não salvos</span> <span class="ncount" id="p_naoCount"></span></summary>
       <div class="naotop" hidden>
         <div class="seg" role="group" aria-label="Período"><button type="button" data-np="0" aria-pressed="true">Hoje</button><button type="button" data-np="1">Ontem</button><button type="button" data-np="7">7 dias</button><button type="button" data-np="30">30 dias</button></div>
@@ -1789,8 +1795,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.93';
+const APP_VER='4.94';
 const VERSOES=[
+ ['4.94','21/12/2026','Resumo: ⚡ Disparo rápido — os próximos 10 que não atenderam, com a mensagem pronta (2 mensagens ou 1), cumprimento pelo horário, botões Sem WhatsApp e Já conheço; registra sozinho no CRM'],
  ['4.93','21/12/2026','Tirado o campo “Mensagem do disparo” do Resumo (a mensagem é combinada direto com o Claude)'],
  ['4.92','21/12/2026','Resumo → Não atenderam: campo “Mensagem do disparo” (salva na nuvem, com {nome}) usado pelo Claude para disparar pelo WhatsApp do PC; quem não tem WhatsApp é pulado e não volta na fila'],
  ['4.91','19/12/2026','Barra de baixo só some quando o teclado da tela abre de verdade (no iPad com teclado físico ou tela grande ela fica)'],
@@ -3354,9 +3361,35 @@ function dispInit(){try{db.doc('config/disparo').onSnapshot(sn=>{const v=sn.exis
 const firstName=L=>{const n=String(L.contato||L.socio||'').split(/\s*\/\s*/)[0].trim().split(/\s+/)[0]||'';return n?n[0].toUpperCase()+n.slice(1).toLowerCase():''};
 window.CRM_dispMsg=nome=>String(DISP_MSG||'').replace(/\{nome\}/gi,nome||'').replace(/,\s*!/g,'!').replace(/\s+([,!?.])/g,'$1').trim();
 window.CRM_dispQueue=(n=10,days=30)=>{const lim=new Date(Date.now()-days*864e5).toLocaleDateString('sv');
-  return Object.values(LEADS).filter(L=>{if(!L)return false;const h=naoH(L);if(!h)return false;if(new Date(h.t).toLocaleDateString('sv')<lim)return false;return !dispAfter(L)})
+  return Object.values(LEADS).filter(L=>{if(!L)return false;const h=naoH(L);if(!h)return false;if(new Date(h.t).toLocaleDateString('sv')<lim)return false;return !dispAfter(L)&&!L.conhecido})
    .sort((a,b)=>naoH(b).t.localeCompare(naoH(a).t)).map(L=>({cnpj:L.cnpj,nome:firstName(L),contato:L.contato||L.socio||'',empresa:L.empresa||'',nums:naoCels(L).filter(x=>!sentNum(L,x)&&!(L.semWpp&&L.semWpp[x]))}))
    .filter(x=>x.nums.length).slice(0,n)};
+// ---------- Disparo rápido (o Luiz aperta enviar; nada gasta crédito do Claude)
+let DRM=(()=>{try{return localStorage.getItem('p_drm')||'2'}catch(e){return '2'}})();
+const drSaud=()=>{const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'};
+const DR_M1=()=>drSaud()+', aqui é o Luiz da Ginco';
+const DR_M2='No Chapéu do Sol em VG estamos com novos condomínios de lotes, parcelado sem juros, com acesso ao Ginco Club.\n\nPosso te enviar o projeto?';
+const DR_ONE=()=>DR_M1()+'.\n\n'+DR_M2;
+const waLink=(n,t)=>'https://wa.me/55'+n+'?text='+encodeURIComponent(t);
+function drOrigem(id,L){const r=ROWS.find(x=>x[0]===id);const src=r&&r[27];if(src&&src!=='Receita Federal')return 'Lista · '+src;return 'Receita · '+String(L.empresa||'').replace(/^[\d.\s]+(?=\D)/,'').replace(/\s*\d{8,}\s*$/,'')}
+let DR_STEP={};   // contato → já mandou a 1ª mensagem
+function renderDR(){const box=$('drList');if(!box)return;const q=window.CRM_dispQueue(10,3650);
+  const hoje=new Date().toLocaleDateString('sv');let nh=0;for(const L of Object.values(LEADS)){for(const t of Object.values(L.dispTo||{}))if(new Date(t).toLocaleDateString('sv')===hoje)nh++}
+  $('drCount').textContent=nh?nh+' hoje':'';
+  $('drMsg').innerHTML=DRM==='2'?`<p class="hint" style="margin:0"><b>1ª:</b> ${esc(DR_M1())}<br><b>2ª:</b> ${esc(DR_M2).replace(/\n/g,'<br>')}</p>`:`<p class="hint" style="margin:0">${esc(DR_ONE()).replace(/\n/g,'<br>')}</p>`;
+  if(!q.length){box.innerHTML='<div class="empty">Ninguém na fila de disparo agora.</div>';return}
+  box.innerHTML=q.map((x,i)=>{const L=LEADS[x.cnpj]||{};const n=x.nums[0];const k=x.cnpj+'|'+n;const nome=titleCase(String(x.contato||'').split(/\s*\/\s*/)[0])||titleCase(drOrigem(x.cnpj,L).replace(/^Receita · |^Lista · /,''));
+    const b=DRM==='2'?(DR_STEP[k]?`<a class="btn sm primary" href="${waLink(n,DR_M2)}" target="_blank" rel="noopener" data-drgo="${esc(k)}" data-drfim="1">2ª mensagem →</a><span class="hint">✓ 1ª enviada</span>`:`<a class="btn sm primary" href="${waLink(n,DR_M1())}" target="_blank" rel="noopener" data-drgo="${esc(k)}">1ª mensagem →</a>`)
+      :`<a class="btn sm primary" href="${waLink(n,DR_ONE())}" target="_blank" rel="noopener" data-drgo="${esc(k)}" data-drfim="1">Abrir no WhatsApp →</a>`;
+    return `<article class="drit"><div><b>${i+1}. ${esc(nome)}</b> <span class="mono">${esc(fmtDial(n))}</span><div class="hint">${esc(drOrigem(x.cnpj,L))}</div></div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${b}<button type="button" class="btn sm ghost" data-drno="${esc(k)}">Sem WhatsApp</button><button type="button" class="btn sm ghost" data-drcon="${esc(k)}">Já conheço</button></div></article>`}).join('')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-drm],[data-drgo],[data-drno],[data-drcon]');if(!t)return;
+  if(t.dataset.drm){DRM=t.dataset.drm;try{localStorage.setItem('p_drm',DRM)}catch(x){}t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));renderDR();return}
+  const [id,n]=(t.dataset.drgo||t.dataset.drno||t.dataset.drcon).split('|');
+  if(t.dataset.drgo){if(t.dataset.drfim){setTimeout(()=>{window.CRM_dispMark(id,n);delete DR_STEP[id+'|'+n];renderDR()},400)}else{DR_STEP[id+'|'+n]=1;setTimeout(renderDR,400)}return}
+  if(t.dataset.drno){window.CRM_dispNoWpp(id,n);toast('Marcado sem WhatsApp');renderDR();return}
+  if(t.dataset.drcon){const L=LEADS[id];if(L){const N=Object.assign({},L,{conhecido:new Date().toISOString(),upd:new Date().toISOString()});LEADS[id]=N;put(N)}toast('Fora da fila de disparo');renderDR()}});
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='p_drBox'&&e.target.open)renderDR()},true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const b=$('drBox');if(b&&b.open)renderDR()}});
 window.CRM_dispMark=(cnpj,num)=>{const L=LEADS[cnpj];if(!L)return false;markSent(L,[String(num)]);return true};
 window.CRM_dispNoWpp=(cnpj,num)=>{const L=LEADS[cnpj];if(!L)return false;const now=new Date().toISOString();const N=Object.assign({},L,{semWpp:Object.assign({},L.semWpp||{},{[String(num)]:now}),upd:now});LEADS[cnpj]=N;put(N);return true};
 // volta do WhatsApp: reabre "Não atenderam" e leva até o último disparado
