@@ -179,6 +179,7 @@ td .copyb{border:1px solid var(--accent);background:var(--accent-soft);border-ra
 .dpanel .dh input{flex:1;min-width:0}
 .rsqcrm{display:block;width:100%;text-align:left;padding:10px 12px;margin:6px 0;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--card,#fff);color:inherit}.rsqcrm span{display:block;font-size:12.5px;color:var(--muted,#667);margin-top:2px}
 .rsqbase{padding:10px 12px;border:1px dashed var(--line,#ddd);border-radius:12px;margin:6px 0}
+.dispmsg{display:grid;gap:6px;margin:8px 0}.dispmsg textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:inherit;resize:vertical}
 .nmpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px}.nmpick span{font-size:12.5px;color:var(--muted,#667)}
 .nmpick button{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:inherit;font-weight:650;font-size:13.5px}
 .nmpick button.on{background:var(--accent,#1f8a6d);color:#fff;border-color:transparent}
@@ -1234,6 +1235,8 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
       <div class="naotop" hidden>
         <div class="seg" role="group" aria-label="Período"><button type="button" data-np="0" aria-pressed="true">Hoje</button><button type="button" data-np="1">Ontem</button><button type="button" data-np="7">7 dias</button><button type="button" data-np="30">30 dias</button></div>
       </div>
+      <div class="dispmsg"><label class="hint" for="p_dispMsg"><b>Mensagem do disparo</b> — é esta que o Claude envia quando você pede “fazer disparos”. Use {nome} para o primeiro nome.</label>
+        <textarea id="p_dispMsg" rows="4" placeholder="Olá, {nome}! Aqui é o Luiz da Ginco…"></textarea><span class="hint" id="p_dispMsgSt"></span></div>
       <input type="search" id="p_naoQ" class="naoq" placeholder="Pesquisar nome, empresa ou telefone" autocomplete="off">
       <div class="row naoacts"><button class="btn sm primary" type="button" id="p_naoCopy">Copiar números</button><button class="btn sm" type="button" hidden id="p_naoXls">Baixar planilha</button></div>
       <p class="hint" style="margin:0">Copiar números: um por linha, no formato 55 + DDD + número, pronto para colar na ferramenta de disparo.</p>
@@ -1788,8 +1791,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.91';
+const APP_VER='4.92';
 const VERSOES=[
+ ['4.92','21/12/2026','Resumo → Não atenderam: campo “Mensagem do disparo” (salva na nuvem, com {nome}) usado pelo Claude para disparar pelo WhatsApp do PC; quem não tem WhatsApp é pulado e não volta na fila'],
  ['4.91','19/12/2026','Barra de baixo só some quando o teclado da tela abre de verdade (no iPad com teclado físico ou tela grande ela fica)'],
  ['4.90','19/12/2026','Pesquisa por pedaço do telefone (ex.: só os 4 últimos números) procura nos contatos trabalhados; quem já foi trabalhado não aparece mais como “nunca trabalhado”'],
  ['4.89','19/12/2026','Pesquisa do Resumo se refaz sozinha quando a lista de contatos termina de carregar (antes, pesquisando logo ao abrir o app, podia dizer que não achou)'],
@@ -3331,7 +3335,7 @@ $('v-hoje').addEventListener('change',e=>{const iv=e.target.closest('[data-revis
 async function initDb(){
   try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
   if(!db){renderLeads();render();return}
-  leadsCol=db.collection('leads');
+  leadsCol=db.collection('leads');dispInit();
   let snT;leadsCol.onSnapshot(snap=>{const m={};for(const d of snap.docs){const v=d.data();if(v)m[d.id]=JSON.parse(JSON.stringify(v))}
     const now=Date.now();for(const [id,p] of PEND){const fresh=p.inf||now-p.t<30000;if(p.del){if(m[id]&&fresh)delete m[id];else if(!m[id]||!fresh)PEND.delete(id)}else{const cur=m[id];if(cur&&(cur.upd||'')>=(p.doc.upd||''))PEND.delete(id);else if(fresh)m[id]=p.doc;else PEND.delete(id)}}
     let chg=Object.keys(m).length!==Object.keys(LEADS).length;if(!chg){for(const k in m){const o=LEADS[k];if(!o||o===m[k])continue;if(JSON.stringify(o)!==JSON.stringify(m[k])){chg=true;break}}}
@@ -3344,6 +3348,18 @@ $('cicNow').addEventListener('change',()=>{const v=$('cicNow').value;if(v==='__n
 $('cicNew').addEventListener('change',()=>{const v=$('cicNew').value.trim().slice(0,60);$('cicNew').value='';$('cicNew').hidden=true;try{localStorage.setItem('p_cicNow',v)}catch(e){}syncCicBar();renderLeads()});
 $('cicClr').addEventListener('click',()=>{try{localStorage.setItem('p_cicNow','')}catch(e){}syncCicBar();renderLeads()});
 // ---------- não atenderam (para disparo)
+// Disparo pelo Claude (WhatsApp do PC): mensagem salva em config/disparo; fila = não atenderam ainda sem disparo; Claude marca enviado ou "sem WhatsApp"
+let DISP_MSG='';
+function dispInit(){try{db.doc('config/disparo').onSnapshot(sn=>{const v=sn.exists?sn.data()||{}:{};DISP_MSG=v.msg||'';const t=$('dispMsg');if(t&&document.activeElement!==t)t.value=DISP_MSG})}catch(e){console.error('config/disparo',e)}
+  const t=$('dispMsg');if(t)t.addEventListener('input',()=>{clearTimeout(t._t);$('dispMsgSt').textContent='salvando…';t._t=setTimeout(()=>{DISP_MSG=t.value;db.doc('config/disparo').set({msg:t.value,upd:new Date().toISOString()}).then(()=>{$('dispMsgSt').textContent='✓ salva'}).catch(e=>{$('dispMsgSt').textContent='não salvou, tente de novo'})},700)})}
+const firstName=L=>{const n=String(L.contato||L.socio||'').split(/\s*\/\s*/)[0].trim().split(/\s+/)[0]||'';return n?n[0].toUpperCase()+n.slice(1).toLowerCase():''};
+window.CRM_dispMsg=nome=>String(DISP_MSG||'').replace(/\{nome\}/gi,nome||'').replace(/,\s*!/g,'!').replace(/\s+([,!?.])/g,'$1').trim();
+window.CRM_dispQueue=(n=10,days=30)=>{const lim=new Date(Date.now()-days*864e5).toLocaleDateString('sv');
+  return Object.values(LEADS).filter(L=>{if(!L)return false;const h=naoH(L);if(!h)return false;if(new Date(h.t).toLocaleDateString('sv')<lim)return false;return !dispAfter(L)})
+   .sort((a,b)=>naoH(b).t.localeCompare(naoH(a).t)).map(L=>({cnpj:L.cnpj,nome:firstName(L),contato:L.contato||L.socio||'',empresa:L.empresa||'',nums:naoCels(L).filter(x=>!sentNum(L,x)&&!(L.semWpp&&L.semWpp[x]))}))
+   .filter(x=>x.nums.length).slice(0,n)};
+window.CRM_dispMark=(cnpj,num)=>{const L=LEADS[cnpj];if(!L)return false;markSent(L,[String(num)]);return true};
+window.CRM_dispNoWpp=(cnpj,num)=>{const L=LEADS[cnpj];if(!L)return false;const now=new Date().toISOString();const N=Object.assign({},L,{semWpp:Object.assign({},L.semWpp||{},{[String(num)]:now}),upd:now});LEADS[cnpj]=N;put(N);return true};
 // volta do WhatsApp: reabre "Não atenderam" e leva até o último disparado
 let NAO_BACK=0,NAO_TRY=0;
 function naoLast(){try{const o=JSON.parse(localStorage.getItem('p_naoLast')||'null');if(o&&!o.done&&Date.now()-o.t<45*60e3)return o}catch(e){}return null}
