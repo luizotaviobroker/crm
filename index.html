@@ -1795,8 +1795,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.96';
+const APP_VER='4.97';
 const VERSOES=[
+ ['4.97','22/12/2026','iPad: barra de baixo não fica mais flutuando no meio da tela.'],
  ['4.96','22/12/2026','Disparo rápido: quem já recebeu disparo alguma vez não volta pra fila, mesmo se você ligar de novo. Botão "Já enviei antes" pra quem recebeu fora do CRM.'],
  ['4.95','21/12/2026','Resumo: botão “Tudo” mostra o resumo de todo o histórico, desde a primeira ligação'],
  ['4.94','21/12/2026','Resumo: ⚡ Disparo rápido — os próximos 10 que não atenderam, com a mensagem pronta (2 mensagens ou 1), cumprimento pelo horário, botões Sem WhatsApp e Já conheço; registra sozinho no CRM'],
@@ -3630,6 +3631,19 @@ window.addEventListener('blur',()=>nb.classList.remove('kbhide'));window.addEven
 document.addEventListener('focusin',upd);
 document.addEventListener('focusout',()=>setTimeout(()=>{upd();try{window.scrollTo(window.scrollX,window.scrollY)}catch(e){}},200));
 if(window.visualViewport)visualViewport.addEventListener('resize',upd);})();
+// iPad (janela do Stage Manager / Split View) e iPhone: o Safari às vezes deixa a barra fixa flutuando no meio da tela
+// depois de fechar o teclado ou redimensionar a janela. Prende a barra no fundo da área realmente visível.
+(()=>{const vv=window.visualViewport;if(!vv)return;
+const navs=()=>[...document.querySelectorAll('nav.bottom,#v-prosp nav.tabs,#prospHome nav.tabs')];
+const pin=()=>{for(const nb of navs()){const cs=getComputedStyle(nb);
+  if(cs.position!=='fixed'||cs.display==='none'||Math.abs(vv.scale-1)>0.02){if(nb.style.top){nb.style.top='';nb.style.bottom=''}continue}
+  const hgt=nb.offsetHeight,want=Math.round(vv.offsetTop+vv.height-hgt),def=Math.round(window.innerHeight-hgt);
+  if(Math.abs(want-def)<=1){if(nb.style.top){nb.style.top='';nb.style.bottom=''}}else{nb.style.top=want+'px';nb.style.bottom='auto'}}};
+let raf=0;const go=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(pin)};
+vv.addEventListener('resize',go);vv.addEventListener('scroll',go);window.addEventListener('resize',go);window.addEventListener('scroll',go,{passive:true});
+window.addEventListener('orientationchange',()=>setTimeout(go,300));window.addEventListener('pageshow',go);document.addEventListener('visibilitychange',go);
+document.addEventListener('focusout',()=>{setTimeout(go,100);setTimeout(go,500)});document.addEventListener('focusin',()=>setTimeout(go,400));
+setInterval(()=>{if(document.visibilityState==='visible')pin()},1000);go()})();
 </script>
 <script type="module" src="bridge.js"></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true});navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.t!=='crm-upd')return;const ae=document.activeElement;if(performance.now()<10000&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))return location.reload();if(document.getElementById('updBar'))return;const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent='Nova versão pronta · tocar para atualizar';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99999;background:#2e7d32;color:#fff;border:0;border-radius:20px;padding:9px 16px;font:600 14px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.25)';b.onclick=()=>location.reload();document.body.appendChild(b)});navigator.serviceWorker.ready.then(()=>{const c=navigator.serviceWorker.controller;if(c)c.postMessage({t:'ask'})})}</script>
