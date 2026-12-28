@@ -88,51 +88,61 @@ const DB = {
 let GC = null, gcLoaded = null;
 const gcLoad = () => gcLoaded || (gcLoaded = getDoc(doc(fs, 'config/gcal')).then(s => { const v = s.exists() ? s.data() : null; GC = v && v.url && v.key && !v.off ? v : null; document.body.classList.toggle('gcon', !!GC); return GC; }).catch(() => null));
 const gcTel = t => !t ? '' : t.length === 11 ? `0${t.slice(0, 2)} ${t.slice(2, 7)}-${t.slice(7)}` : t.length === 10 ? `0${t.slice(0, 2)} ${t.slice(2, 6)}-${t.slice(6)}` : t;
-const isVisit = c => !!(c && !c._del && c.proximo && (c.proxTipo || (c.etapa === 'Agendou' ? 'visita' : 'fup')) === 'visita');
-function gcItem(id, c) {
-  if (!isVisit(c)) return { id, del: true };
+const cTipo = c => { const t = c.proxTipo || (c.etapa === 'Agendou' ? 'visita' : 'fup'); return t === 'visita' ? 'visita' : 'fup'; };
+const isVisit = c => !!(c && !c._del && c.proximo && cTipo(c) === 'visita');
+const gcFone = t => !t ? '' : t.length === 11 ? `(${t.slice(0, 2)}) ${t.slice(2, 7)}-${t.slice(7)}` : t.length === 10 ? `(${t.slice(0, 2)}) ${t.slice(2, 6)}-${t.slice(6)}` : t;
+const gcDesc = (cel, extra) => [[cel ? 'Contato: ' + gcFone(cel) : 'Contato: sem telefone', cel ? 'WhatsApp: https://wa.me/55' + cel : ''], extra, ['(Criado pelo CRM Ginco — mude pelo CRM, não por aqui)']].map(g => g.filter(Boolean).join('\n')).filter(Boolean).join('\n\n').slice(0, 7000);
+function gcEv(id, tipo, nome, dia, hora, desc) { const it = { id, tipo, titulo: nome || 'Cliente', desc }; if (hora) it.ini = `${dia}T${hora}:00-04:00`; else it.dia = dia; return it; }
+// clientes do CRM: visita ou follow-up (um evento por cliente)
+function gcCli(id, c) {
+  if (!c || c._del || !c.proximo) return [{ id, del: true }];
   const emp = Array.isArray(c.emp) ? c.emp.filter(Boolean).join(', ') : (c.emp || '');
-  const cel = String(c.cel || '').replace(/\D/g, '');
-  const desc = [
-    'Cliente: ' + (c.nome || ''),
-    cel ? 'Telefone: ' + gcTel(cel) : '',
-    cel ? 'WhatsApp: https://wa.me/55' + cel : '',
-    'Empreendimento: ' + (emp || '—'),
-    'CIC: ' + (c.cic || '—'),
-    c.obs ? '\nResumo: ' + c.obs : '',
-    '\n(Criado pelo CRM Ginco — mude a visita pelo CRM, não por aqui)'
-  ].filter(Boolean).join('\n');
-  const it = { id, titulo: 'Visita: ' + (c.nome || 'cliente') + (emp ? ' · ' + emp : ''), desc: desc.slice(0, 7000) };
-  if (c.proxH) it.ini = `${c.proximo}T${c.proxH}:00-04:00`; else it.dia = c.proximo;
-  return it;
+  const cel = String(c.cel || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  return [gcEv(id, cTipo(c), c.nome, c.proximo, c.proxH, gcDesc(cel, [emp ? 'Empreendimento: ' + emp : '', c.cic ? 'CIC: ' + c.cic : '', c.obs ? 'Resumo: ' + c.obs : '']))];
 }
+// contatos da prospecção: visita marcada e retorno de ligação
+const gcRetPend = L => { if (!L.retorno) return false; if (L.status === 'retornar') return true; const h = L.hist || [], l = h[h.length - 1]; if (L.retT && (!l || +new Date(l.t) <= +new Date(L.retT))) return true; return !l || l.s === 'retornar'; };
+function gcLead(id, L) {
+  const out = [{ id: 'lv_' + id, del: true }, { id: 'lr_' + id, del: true }];
+  if (!L || L._del) return out;
+  const t = (L.tels || []).find(x => x && x.cel && x.s !== 'c') || (L.tels || [])[0];
+  const cel = t ? String(t.t || t).replace(/\D/g, '') : '';
+  const nome = L.contato || L.socio || L.empresa || 'Contato';
+  const h = L.hist || [], ob0 = [...h].reverse().find(x => x && x.obs), ob = ob0 ? { o: ob0.obs } : (L.obs ? { o: L.obs } : null);
+  const extra = [L.empresa && L.empresa !== nome ? 'Empresa: ' + L.empresa : '', (L.cic || L.cicLast) ? 'CIC: ' + (L.cic || L.cicLast) : '', ob ? 'Última anotação: ' + ob.o : ''];
+  if (L.visita) out[0] = gcEv('lv_' + id, 'visita', nome, L.visita, L.visitaH || '', gcDesc(cel, extra));
+  if (gcRetPend(L)) out[1] = gcEv('lr_' + id, 'retorno', nome, L.retorno, L.retornoH || '', gcDesc(cel, extra));
+  return out;
+}
+function gcItems(path, v) { const [c, id] = path.split('/'); if (!id) return []; if (c === 'clientes') return gcCli(id, v); if (c === 'leads') return gcLead(id, v); return []; }
 const gcQ = () => { try { return JSON.parse(localStorage.getItem('gcq') || '{}'); } catch (x) { return {}; } };
 const gcSaveQ = q => { try { localStorage.setItem('gcq', JSON.stringify(q)); } catch (x) { } };
 const tst = t => { try { window.toast && window.toast(t); } catch (x) { } };
-let gcBusy = false, gcAgain = false;
+let gcBusy = false, gcAgain = false, gcOk = false;
 async function gcFlush(silent) {
   if (gcBusy) { gcAgain = true; return; }
   const cfg = await gcLoad(); if (!cfg) return;
-  const q = gcQ(), items = Object.values(q); if (!items.length) return;
-  gcBusy = true;
+  const q = gcQ(), items = Object.values(q).slice(0, 40); if (!items.length) return;
+  gcBusy = true; gcOk = false;
   try {
     const r = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ key: cfg.key, items }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.erro || 'erro');
-    const now = gcQ(); items.forEach(it => { if (JSON.stringify(now[it.id]) === JSON.stringify(it)) delete now[it.id]; }); gcSaveQ(now);
+    const now = gcQ(); items.forEach(it => { if (JSON.stringify(now[it.id]) === JSON.stringify(it)) delete now[it.id]; }); gcSaveQ(now); gcOk = true;
     const n = items.filter(i => !i.del).length;
-    if (!silent) tst(n ? (n === 1 ? '📅 Visita enviada ao Google Agenda' : `📅 ${n} visitas enviadas ao Google Agenda`) : '📅 Google Agenda atualizado');
+    if (!silent) tst(n ? (n === 1 ? '📅 Enviado ao Google Agenda' : `📅 ${n} compromissos enviados ao Google Agenda`) : '📅 Google Agenda atualizado');
   } catch (x) { console.error('gcal', x); if (!silent) tst('📅 Não consegui falar com o Google Agenda — tento de novo depois'); }
-  gcBusy = false; if (gcAgain) { gcAgain = false; gcFlush(silent); }
+  gcBusy = false; if (gcAgain || (gcOk && Object.keys(gcQ()).length)) { gcAgain = false; gcOk = false; return gcFlush(silent); }
 }
 function gcPut(items) { const q = gcQ(); items.forEach(it => q[it.id] = it); gcSaveQ(q); }
 function gcHook(path, v) {
   try {
-    const [c, id] = path.split('/'); if (c !== 'clientes' || !id) return;
-    const e = ENG.clientes; const prev = e && e.map.get(id) ? clean(e.map.get(id)) : null;
-    const a = gcItem(id, prev), b = gcItem(id, v);
-    if (JSON.stringify(a) === JSON.stringify(b)) return;
-    gcPut([b]); setTimeout(() => gcFlush(), 300);
+    const [c, id] = path.split('/'); if ((c !== 'clientes' && c !== 'leads') || !id) return;
+    const e = ENG[c]; const prev = e && e.map.get(id) ? clean(e.map.get(id)) : null;
+    const A = gcItems(path, prev), B = gcItems(path, v);
+    const ch = B.filter((b, i) => JSON.stringify(b) !== JSON.stringify(A[i]));
+    if (!ch.length) return;
+    gcPut(ch); setTimeout(() => gcFlush(), 300);
   } catch (x) { console.error(x); }
 }
 window.CRM_gcal = async function () {
@@ -140,12 +150,12 @@ window.CRM_gcal = async function () {
   const s = await getDoc(doc(fs, 'config/gcal')).catch(() => null); const cur = s && s.exists() ? s.data() : {};
   const m = document.createElement('div'); m.className = 'authgate'; m.style.zIndex = 300;
   m.innerHTML = `<div class="ag" style="text-align:left"><b>Google Agenda</b>
-<p>Toda visita marcada no CRM vai para a agenda <b>CRM Ginco</b> no seu Google Agenda, com nome, telefone, empreendimento, CIC e resumo. Se mudar a data, o horário ou o tipo, o evento muda junto.</p>
+<p>Visitas, retornos de ligação e follow-ups do CRM vão para três agendas no seu Google Agenda: <b>Visitas</b>, <b>Retorno de ligação</b> e <b>Follow-up</b>. O título é o nome do cliente; dentro vêm o contato e o link do WhatsApp. Se mudar a data, o horário ou o tipo no CRM, o evento muda junto.</p>
 <label style="display:grid;gap:4px;font-size:14px">Endereço do app (termina em /exec)<input id="gcU" style="font:inherit;padding:10px;border:1px solid #cfd8e0;border-radius:8px" value="${(cur.url || '').replace(/"/g, '')}"></label>
 <label style="display:grid;gap:4px;font-size:14px">Chave<input id="gcK" style="font:inherit;padding:10px;border:1px solid #cfd8e0;border-radius:8px" value="${(cur.key || '').replace(/"/g, '')}"></label>
 <p id="gcS" style="min-height:1.2em"></p>
 <button type="button" id="gcSave">Salvar e testar</button>
-<button type="button" id="gcAll" class="ghost" style="font-size:15px">Enviar todas as visitas já marcadas (de hoje em diante)</button>
+<button type="button" id="gcAll" class="ghost" style="font-size:15px">Enviar tudo o que está marcado (de hoje em diante)</button>
 ${GC ? '<button type="button" id="gcOff" class="ghost">Desligar a sincronização</button>' : ''}
 <button type="button" id="gcX" class="ghost">Fechar</button></div>`;
   document.body.appendChild(m);
@@ -164,9 +174,10 @@ ${GC ? '<button type="button" id="gcOff" class="ghost">Desligar a sincronizaçã
   m.querySelector('#gcAll').onclick = async () => {
     if (!(await gcLoad())) { st('Salve e teste primeiro.'); return; }
     const e = engine('clientes'); await e.ready; const hoje = new Date().toLocaleDateString('sv');
-    const its = []; for (const [id, v] of e.map) { const c = clean(v); if (isVisit(c) && c.proximo >= hoje) its.push(gcItem(id, c)); }
-    if (!its.length) { st('Nenhuma visita marcada de hoje em diante.'); return; }
-    st(`Enviando ${its.length} visitas…`); gcPut(its); await gcFlush(); st(Object.keys(gcQ()).length ? 'Parte não foi. Tente de novo em instantes.' : `Pronto: ${its.length} visitas no Google Agenda.`);
+    const its = []; for (const [id, v] of e.map) { const c = clean(v); if (c && !c._del && c.proximo && c.proximo >= hoje) its.push(...gcCli(id, c)); }
+    const el = engine('leads'); await el.ready; for (const [id, v] of el.map) { const L = clean(v); if (!L || L._del) continue; for (const it of gcLead(id, L)) if (!it.del && (it.dia || it.ini.slice(0, 10)) >= hoje) its.push(it); }
+    if (!its.length) { st('Nada marcado de hoje em diante.'); return; }
+    st(`Enviando ${its.length} compromissos… (pode levar alguns minutos)`); gcPut(its); await gcFlush(); st(Object.keys(gcQ()).length ? 'Parte não foi. Tente de novo em instantes.' : `Pronto: ${its.length} compromissos no Google Agenda.`);
   };
   const off = m.querySelector('#gcOff'); if (off) off.onclick = async () => { await setDoc(doc(fs, 'config/gcal'), Object.assign({}, cur, { off: true, _u: serverTimestamp() })); gcLoaded = null; await gcLoad(); st('Desligado. Os eventos que já estão lá continuam.'); };
 };
