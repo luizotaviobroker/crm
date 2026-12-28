@@ -102,9 +102,11 @@ function gcCli(id, c) {
 }
 // contatos da prospecção: visita marcada e retorno de ligação
 const gcRetPend = L => { if (!L.retorno) return false; if (L.status === 'retornar') return true; const h = L.hist || [], l = h[h.length - 1]; if (L.retT && (!l || +new Date(l.t) <= +new Date(L.retT))) return true; return !l || l.s === 'retornar'; };
+const gcCliOf = (cnpj, tels) => { const e = ENG.clientes; if (!e) return null; const t8 = new Set((tels || []).map(t => String((t && t.t) || t || '').replace(/\D/g, '').slice(-8)).filter(x => x.length === 8)); for (const v of e.map.values()) { if (!v || v._del) continue; if (cnpj && v.cnpj === cnpj) return v; if (v.cel && t8.has(String(v.cel).replace(/\D/g, '').slice(-8))) return v; } return null; };
 function gcLead(id, L) {
   const out = [{ id: 'lv_' + id, del: true }, { id: 'lr_' + id, del: true }];
   if (!L || L._del) return out;
+  const cli = gcCliOf(L.cnpj || id, L.tels); if (cli && cli.proximo) return out;
   const t = (L.tels || []).find(x => x && x.cel && x.s !== 'c') || (L.tels || [])[0];
   const cel = t ? String(t.t || t).replace(/\D/g, '') : '';
   const nome = L.contato || L.socio || L.empresa || 'Contato';
@@ -122,6 +124,8 @@ let gcBusy = false, gcAgain = false, gcOk = false;
 async function gcFlush(silent) {
   if (gcBusy) { gcAgain = true; return; }
   const cfg = await gcLoad(); if (!cfg) return;
+  const hoje = new Date().toLocaleDateString('sv');
+  const q0 = gcQ(); let mudou = false; for (const k in q0) { const it = q0[k]; if (it && !it.del && (!it.tipo || (it.dia || String(it.ini || '').slice(0, 10)) < hoje)) { q0[k] = { id: it.id, del: true }; mudou = true; } } if (mudou) gcSaveQ(q0);
   const q = gcQ(), items = Object.values(q).slice(0, 40); if (!items.length) return;
   gcBusy = true; gcOk = false;
   try {
@@ -173,11 +177,13 @@ ${GC ? '<button type="button" id="gcOff" class="ghost">Desligar a sincronizaçã
   };
   m.querySelector('#gcAll').onclick = async () => {
     if (!(await gcLoad())) { st('Salve e teste primeiro.'); return; }
-    const e = engine('clientes'); await e.ready; const hoje = new Date().toLocaleDateString('sv');
-    const its = []; for (const [id, v] of e.map) { const c = clean(v); if (c && !c._del && c.proximo && c.proximo >= hoje) its.push(...gcCli(id, c)); }
-    const el = engine('leads'); await el.ready; for (const [id, v] of el.map) { const L = clean(v); if (!L || L._del) continue; for (const it of gcLead(id, L)) if (!it.del && (it.dia || it.ini.slice(0, 10)) >= hoje) its.push(it); }
-    if (!its.length) { st('Nada marcado de hoje em diante.'); return; }
-    st(`Enviando ${its.length} compromissos… (pode levar alguns minutos)`); gcPut(its); await gcFlush(); st(Object.keys(gcQ()).length ? 'Parte não foi. Tente de novo em instantes.' : `Pronto: ${its.length} compromissos no Google Agenda.`);
+    const e = engine('clientes'); await e.ready; const el = engine('leads'); await el.ready; const hoje = new Date().toLocaleDateString('sv');
+    const dt = it => it.dia || String(it.ini || '').slice(0, 10);
+    const its = []; let n = 0;
+    for (const [id, v] of e.map) { const c = clean(v); if (!c || c._del) { its.push({ id, del: true }); continue; } for (const it of gcCli(id, c)) { if (!it.del && dt(it) >= hoje) { its.push(it); n++; } else its.push({ id: it.id, del: true }); } }
+    for (const [id, v] of el.map) { const L = clean(v); if (!L || !(L.visita || L.retorno)) continue; for (const it of gcLead(id, L)) { if (!it.del && dt(it) >= hoje) { its.push(it); n++; } else its.push({ id: it.id, del: true }); } }
+    st(`Arrumando a agenda: ${n} compromissos de hoje em diante; apagando vencidos e duplicados… (pode levar alguns minutos, deixe esta tela aberta)`); gcPut(its); await gcFlush(true);
+    const falta = Object.keys(gcQ()).length; st(falta ? `Faltam ${falta}. Clique de novo em instantes.` : `Pronto: ${n} compromissos no Google Agenda, sem vencidos e sem duplicados.`);
   };
   const off = m.querySelector('#gcOff'); if (off) off.onclick = async () => { await setDoc(doc(fs, 'config/gcal'), Object.assign({}, cur, { off: true, _u: serverTimestamp() })); gcLoaded = null; await gcLoad(); st('Desligado. Os eventos que já estão lá continuam.'); };
 };
