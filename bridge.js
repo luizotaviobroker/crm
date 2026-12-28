@@ -91,14 +91,14 @@ const gcTel = t => !t ? '' : t.length === 11 ? `0${t.slice(0, 2)} ${t.slice(2, 7
 const cTipo = c => { const t = c.proxTipo || (c.etapa === 'Agendou' ? 'visita' : 'fup'); return t === 'visita' ? 'visita' : 'fup'; };
 const isVisit = c => !!(c && !c._del && c.proximo && cTipo(c) === 'visita');
 const gcFone = t => !t ? '' : t.length === 11 ? `(${t.slice(0, 2)}) ${t.slice(2, 7)}-${t.slice(7)}` : t.length === 10 ? `(${t.slice(0, 2)}) ${t.slice(2, 6)}-${t.slice(6)}` : t;
-const gcDesc = (cel, extra) => [[cel ? 'Contato: ' + gcFone(cel) : 'Contato: sem telefone', cel ? 'WhatsApp: https://wa.me/55' + cel : ''], extra, ['(Criado pelo CRM Ginco — mude pelo CRM, não por aqui)']].map(g => g.filter(Boolean).join('\n')).filter(Boolean).join('\n\n').slice(0, 7000);
+const gcDesc = (cel, extra) => [[cel ? 'Telefone: ' + gcFone(cel) : 'Telefone: —', cel ? 'WhatsApp: https://wa.me/55' + cel : ''], extra, ['(Criado pelo CRM Ginco — mude pelo CRM, não por aqui)']].map(g => g.filter(Boolean).join('\n')).filter(Boolean).join('\n\n').slice(0, 7000);
 function gcEv(id, tipo, nome, dia, hora, desc) { const it = { id, tipo, titulo: nome || 'Cliente', desc }; if (hora) it.ini = `${dia}T${hora}:00-04:00`; else it.dia = dia; return it; }
 // clientes do CRM: visita ou follow-up (um evento por cliente)
 function gcCli(id, c) {
   if (!c || c._del || !c.proximo) return [{ id, del: true }];
   const emp = Array.isArray(c.emp) ? c.emp.filter(Boolean).join(', ') : (c.emp || '');
   const cel = String(c.cel || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
-  return [gcEv(id, cTipo(c), c.nome, c.proximo, c.proxH, gcDesc(cel, [emp ? 'Empreendimento: ' + emp : '', c.cic ? 'CIC: ' + c.cic : '', c.obs ? 'Resumo: ' + c.obs : '']))];
+  return [gcEv(id, cTipo(c), c.nome, c.proximo, c.proxH, gcDesc(cel, ['Origem: ' + (c.origem || '—'), 'CIC: ' + (c.cic || '—'), c.obs ? 'Resumo: ' + c.obs : '']))];
 }
 // contatos da prospecção: visita marcada e retorno de ligação
 const gcRetPend = L => { if (!L.retorno) return false; if (L.status === 'retornar') return true; const h = L.hist || [], l = h[h.length - 1]; if (L.retT && (!l || +new Date(l.t) <= +new Date(L.retT))) return true; return !l || l.s === 'retornar'; };
@@ -109,7 +109,7 @@ function gcLead(id, L) {
   const cel = t ? String(t.t || t).replace(/\D/g, '') : '';
   const nome = L.contato || L.socio || L.empresa || 'Contato';
   const h = L.hist || [], ob0 = [...h].reverse().find(x => x && x.obs), ob = ob0 ? { o: ob0.obs } : (L.obs ? { o: L.obs } : null);
-  const extra = [L.empresa && L.empresa !== nome ? 'Empresa: ' + L.empresa : '', (L.cic || L.cicLast) ? 'CIC: ' + (L.cic || L.cicLast) : '', ob ? 'Última anotação: ' + ob.o : ''];
+  const extra = ['Origem: Prospecção' + (L.empresa && L.empresa !== nome ? ' · ' + L.empresa : ''), 'CIC: ' + (L.cic || L.cicLast || '—'), ob ? 'Resumo: ' + ob.o : ''];
   if (L.visita) out[0] = gcEv('lv_' + id, 'visita', nome, L.visita, L.visitaH || '', gcDesc(cel, extra));
   if (gcRetPend(L)) out[1] = gcEv('lr_' + id, 'retorno', nome, L.retorno, L.retornoH || '', gcDesc(cel, extra));
   return out;
