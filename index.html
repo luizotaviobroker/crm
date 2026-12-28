@@ -943,10 +943,12 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
     <div class="brandrow"><div class="brand"><small class="bsub">Corretor · Ginco Urbanismo</small>CRM</div><button type="button" id="sideTog" class="tog" aria-label="Recolher menu" title="Recolher menu">«</button></div>
     <button type="button" data-go="inicio" aria-current="page"><span class="ico">⌂</span><span class="lbl">Página inicial</span></button>
     <button type="button" data-go="trabalho" title="Meu trabalho"><span class="ico">☑</span><span class="lbl">Meu trabalho</span></button>
-    <button type="button" data-go="agenda" title="Agenda"><span class="ico">▦</span><span class="lbl">Agenda</span></button>
     <div class="sep"></div>
     <div class="slbl lbl">Tráfego pago</div>
     <button type="button" data-go="meta" title="Leads do tráfego (Meta)"><span class="ico">📣</span><span class="lbl">Leads Meta <b class="pcount" data-trcount></b></span></button>
+    <div class="sep"></div>
+    <div class="slbl lbl">Agenda</div>
+    <button type="button" data-go="agenda" title="Agenda"><span class="ico">▦</span><span class="lbl">Agenda</span></button>
     <div class="sep"></div>
     <div class="slbl lbl">Prospecção</div>
     <button type="button" data-go="p-busca" title="Buscar empresas"><span class="ico">⌕</span><span class="lbl">Buscar empresas</span></button>
@@ -962,6 +964,7 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
       <div class="head">
         <div><h1 id="hello">Bom dia, Luiz</h1><div class="hint" id="todayLbl"></div></div>
       </div>
+      <div class="newsrow"><a class="btn ghost" href="https://claude.ai/artifact/R4c7zfdWYeAzfwTiXRqueC" target="_blank" rel="noopener">📰 Resumo do dia<small>mercados de MT · seg a sáb</small></a><a class="btn ghost" href="https://claude.ai/artifact/XUna32A73ADVP44XyumXTX" target="_blank" rel="noopener">📊 Panorama da semana<small>sai todo domingo</small></a></div>
       <div id="prospHome"></div>
       <div class="box" id="prodBox" style="margin-bottom:16px"><div class="bh"><h2>Produtividade de hoje</h2><span class="hint">meta: 100 ligadas · 20 faladas</span></div><div class="kpis" id="prod" style="margin:0"></div><div class="pbar"><i id="prodBar"></i></div></div>
       <div hidden><span id="actCount"></span><div id="acts"></div><span id="pendCount"></span><div id="pend"></div></div>
@@ -1297,8 +1300,8 @@ table.grid tr.tgrp td.c-nome{border-left-width:4px;border-left-style:solid}
 <nav class="bottom" aria-label="Menu">
   <button type="button" data-go="inicio" aria-current="page"><span class="ico">⌂</span>Início</button>
   <button type="button" data-go="trabalho" title="Meu trabalho"><span class="ico">☑</span>Trabalho</button>
-  <button type="button" data-go="agenda" title="Agenda"><span class="ico">▦</span>Agenda</button>
   <button type="button" data-go="meta" title="Leads do tráfego (Meta)"><span class="ico">📣</span>Meta <b class="pcount" data-trcount></b></button>
+  <button type="button" data-go="agenda" title="Agenda"><span class="ico">▦</span>Agenda</button>
   <button type="button" data-go="p-busca" title="Buscar empresas"><span class="ico">⌕</span>Buscar</button>
   <button type="button" data-go="p-lista" title="Ligações do dia"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span>Ligações <b class="pcount" data-pcount></b></button>
   <button type="button" data-go="p-resumo" title="Resumo das ligações"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Resumo</button>
@@ -1739,7 +1742,7 @@ function cellHtml(c,cd){
     case 'status':return `<td class="c-status"><button class="cell" type="button" data-edit="${c.id}|${cd.id}">${pill(cd,v)}</button></td>`;
     case 'tags':return `<td style="min-width:150px"><button class="cell" type="button" data-edit="${c.id}|${cd.id}">${(v||[]).map(x=>`<span class="tagx">${esc(x)}</span>`).join('')||'<span class="hint">—</span>'}</button></td>`;
     case 'data':{const late=v&&v<today()&&ETAPAS_ATIVAS.includes(c.etapa);return `<td style="min-width:120px"><button class="cell" type="button" data-edit="${c.id}|${cd.id}"><span class="${late?'late':''}">${v?fmtD(v)+'/'+v.slice(2,4):'—'}</span></button></td>`}
-    case 'telefone':return `<td style="min-width:190px"><div class="cell"><button class="cell" type="button" data-edit="${c.id}|${cd.id}" style="padding:0;min-height:0;width:auto"><span class="mono">${v?fmtTel(v):'—'}</span></button>${v?`<button class="copyb" type="button" data-copy="${dial(v)}">Copiar</button>`:''}</div></td>`;
+    case 'telefone':return `<td style="min-width:360px"><div class="cell"><button class="cell" type="button" data-edit="${c.id}|${cd.id}" style="padding:0;min-height:0;width:auto"><span class="mono" style="white-space:nowrap">${v?fmtTel(v):'—'}</span></button>${v?`<button class="copyb" type="button" data-copy="${dial(v)}">Copiar</button><a class="copyb wab" href="https://wa.me/55${String(v).replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'')}" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp">WhatsApp</a>`:''}</div></td>`;
     case 'atendcount':{const n=nAtend(c);return `<td style="min-width:110px"><button class="cell" type="button" data-open="${c.id}" data-tab="upd">${n?`<b>${n}</b>`:'<span class="hint">0</span>'}</button></td>`}
     case 'moeda':return `<td style="min-width:130px"><button class="cell" type="button" data-edit="${c.id}|${cd.id}">${v?`<b class="mono">${brl(v)}</b>`:'<span class="hint">—</span>'}</button></td>`;
     case 'numero':return `<td style="min-width:110px"><button class="cell" type="button" data-edit="${c.id}|${cd.id}">${v!=null&&v!==''?esc(Number(v).toLocaleString('pt-BR')):'—'}</button></td>`;
@@ -1795,8 +1798,9 @@ $('grid').addEventListener('click',e=>{const t=e.target.closest('[data-tgrp]');i
 const _sv=p=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">${p}</svg>`;
 const SVG_UD=_sv('<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>'),SVG_UP=_sv('<path d="M12 20V4M6 10l6-6 6 6"/>'),SVG_DN=_sv('<path d="M12 4v16M6 14l6 6 6-6"/>');
 // versões do sistema
-const APP_VER='4.97';
+const APP_VER='4.98';
 const VERSOES=[
+ ['4.98','28/12/2026','WhatsApp na tabela do Meu trabalho; menu na ordem Início, Meu trabalho, Leads Meta, Agenda, Prospecção; Resumo do dia e Panorama da semana na página inicial.'],
  ['4.97','22/12/2026','iPad: barra de baixo não fica mais flutuando no meio da tela.'],
  ['4.96','22/12/2026','Disparo rápido: quem já recebeu disparo alguma vez não volta pra fila, mesmo se você ligar de novo. Botão "Já enviei antes" pra quem recebeu fora do CRM.'],
  ['4.95','21/12/2026','Resumo: botão “Tudo” mostra o resumo de todo o histórico, desde a primeira ligação'],
@@ -3591,7 +3595,9 @@ window.__prospInit=()=>{if(window.__prospStarted)return;window.__prospStarted=tr
 })();
 </script>
 
-<style>nav.bottom.kbhide{display:none!important}</style>
+<style>nav.bottom.kbhide{display:none!important}
+.newsrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}.newsrow a{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-decoration:none;padding:12px 14px;min-height:0;height:auto;font-weight:600}.newsrow small{font-weight:400;font-size:12.5px;color:var(--muted)}
+a.wab{text-decoration:none;color:#128c4b!important;border-color:#9fd7b4!important}a.wab.tellink{color:inherit!important;border-color:var(--line)!important}</style>
 <style>
 /* Kanban: a área vazia abaixo das colunas também arrasta para os lados */
 #kanban{min-height:calc(100dvh - 230px)}
